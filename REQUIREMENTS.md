@@ -14,11 +14,11 @@ Format: `- [x] requirement | proof: tests/integration/test_bookings.py::test_rej
 
 ## 2. Authentication
 
-- [ ] Users can register: `POST /api/auth/register`
-- [ ] Users can log in: `POST /api/auth/login`
-- [ ] Token-based authentication with JWT
-- [ ] JWT secures the protected endpoints (401 without or with invalid token)
-- [ ] Admin role exists and admin-only endpoints reject normal users (403)
+- [x] Users can register: `POST /api/auth/register` | proof: tests/integration/test_auth_register.py::test_register_returns_201_with_the_new_user_and_no_password, ::test_register_rejects_a_duplicate_email_with_409, ::test_register_stores_the_password_as_a_bcrypt_hash
+- [x] Users can log in: `POST /api/auth/login` | proof: tests/integration/test_auth_login.py::test_login_returns_a_bearer_token_and_the_user, ::test_login_gives_the_same_401_for_unknown_email_and_wrong_password
+- [x] Token-based authentication with JWT | proof: backend/app/core/tokens.py::JwtTokenService, tests/unit/test_token_service.py, tests/integration/test_auth_login.py::test_login_token_expires_after_the_configured_minutes
+- [x] JWT secures the protected endpoints (401 without or with invalid token) | proof: backend/app/auth/dependencies.py::get_current_user, tests/integration/test_auth_me.py::test_me_rejects_a_request_without_a_token, ::test_me_rejects_a_tampered_token, ::test_me_rejects_an_expired_token
+- [x] Admin role exists and admin-only endpoints reject normal users (403) | proof: backend/app/auth/dependencies.py::require_admin, tests/integration/test_admin_guard.py::test_admin_route_rejects_a_normal_user_with_403, tests/integration/test_seed_admin.py::test_seed_admin_creates_an_admin_who_can_log_in
 
 ## 3. Events endpoints (all protected)
 
@@ -107,7 +107,7 @@ Format: `- [x] requirement | proof: tests/integration/test_bookings.py::test_rej
 - [ ] Tests for each boundary, empty params and invalid ranges
 
 ### Error responses (added requirement)
-- [ ] `RequestValidationError` handler returns `{ "error": "VALIDATION_ERROR", "message": ... }` with 422 everywhere
+- [x] `RequestValidationError` handler returns `{ "error": "VALIDATION_ERROR", "message": ... }` with 422 everywhere | proof: backend/app/api/error_handlers.py::handle_validation_error (registered app-wide in register_error_handlers), tests/integration/test_auth_register.py::test_register_rejects_an_invalid_email_with_422
 - [ ] Every status code and error code documented in README
 
 ## 7. Frontend: technology

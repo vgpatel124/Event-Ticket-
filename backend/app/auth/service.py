@@ -57,4 +57,16 @@ class AuthService:
         return user
 
     def ensure_admin(self, name: str, email: str, password: str) -> User:
-        raise NotImplementedError
+        normalized_email = normalize_email(email)
+        existing = self.users.find_by_email(normalized_email)
+        if existing is None:
+            admin = User(
+                name=name,
+                email=normalized_email,
+                password_hash=self.hasher.hash(password),
+                role=Role.ADMIN,
+            )
+            return self.users.add(admin)
+        if existing.role != Role.ADMIN:
+            raise EmailAlreadyRegisteredError
+        return existing

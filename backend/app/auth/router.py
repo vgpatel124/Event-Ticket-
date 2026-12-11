@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, status
 
 from app.api.deps import get_auth_service
 from app.api.error_handlers import ErrorResponse
-from app.auth.schemas import RegisterRequest, UserResponse
+from app.auth.schemas import LoginRequest, RegisterRequest, TokenResponse, UserResponse
 from app.auth.service import AuthService
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -27,3 +27,22 @@ def register(
 ) -> UserResponse:
     user = service.register(name=request.name, email=request.email, password=request.password)
     return UserResponse.model_validate(user)
+
+
+@router.post(
+    "/login",
+    response_model=TokenResponse,
+    summary="Log in and receive a JWT access token",
+    description="Returns the same 401 for an unknown email and a wrong password.",
+    responses={
+        status.HTTP_401_UNAUTHORIZED: {"model": ErrorResponse, "description": "Bad credentials"},
+        status.HTTP_422_UNPROCESSABLE_CONTENT: {"model": ErrorResponse},
+    },
+)
+def login(
+    request: LoginRequest,
+    service: Annotated[AuthService, Depends(get_auth_service)],
+) -> TokenResponse:
+    result = service.login(email=request.email, password=request.password)
+    user = UserResponse.model_validate(result.user)
+    return TokenResponse(access_token=result.access_token, user=user)

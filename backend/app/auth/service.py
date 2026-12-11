@@ -4,7 +4,7 @@ from app.core.security import PasswordHasher
 from app.core.tokens import JwtTokenService
 from app.db.models import User
 from app.domain.enums import Role
-from app.domain.errors import EmailAlreadyRegisteredError
+from app.domain.errors import EmailAlreadyRegisteredError, InvalidCredentialsError
 from app.users.repository import UserRepository
 
 
@@ -39,4 +39,8 @@ class AuthService:
         return self.users.add(user)
 
     def login(self, email: str, password: str) -> LoginResult:
-        raise NotImplementedError
+        user = self.users.find_by_email(normalize_email(email))
+        if user is None or not self.hasher.verify(password, user.password_hash):
+            raise InvalidCredentialsError
+        token = self.tokens.issue(user_id=user.id, role=user.role)
+        return LoginResult(access_token=token, user=user)

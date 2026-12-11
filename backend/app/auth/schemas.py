@@ -1,4 +1,4 @@
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, StringConstraints, field_validator
 
@@ -37,3 +37,14 @@ class UserResponse(BaseModel):
     name: str
     email: str
     role: Role
+
+
+class LoginRequest(BaseModel):
+    email: str = Field(min_length=1, description="Email address the account was registered with.")
+    password: str = Field(min_length=1, description="Account password.")
+
+
+class TokenResponse(BaseModel):
+    access_token: str = Field(description="JWT to send as 'Authorization: Bearer <token>'.")
+    token_type: Literal["bearer"] = Field(default="bearer", description="Always bearer.")
+    user: UserResponse = Field(description="The user the token belongs to.")

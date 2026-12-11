@@ -3,13 +3,14 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
-from app.domain.errors import DomainError, EmailAlreadyRegisteredError
+from app.domain.errors import DomainError, EmailAlreadyRegisteredError, InvalidCredentialsError
 
 VALIDATION_ERROR = "VALIDATION_ERROR"
 REQUEST_LOCATIONS = {"body", "query", "path", "header", "cookie"}
 
 ERROR_RESPONSES: dict[type[DomainError], tuple[int, str]] = {
     EmailAlreadyRegisteredError: (status.HTTP_409_CONFLICT, "EMAIL_ALREADY_REGISTERED"),
+    InvalidCredentialsError: (status.HTTP_401_UNAUTHORIZED, "INVALID_CREDENTIALS"),
 }
 
 

@@ -223,9 +223,10 @@ Error body shape everywhere: `{ "error": "<ErrorCode>", "message": "<human reada
 # backend
 cd backend
 uv sync
+cp .env.example .env
 uv run alembic upgrade head
 uv run python -m scripts.seed_admin
-uv run uvicorn app.main:app --reload
+uv run uvicorn app.main:create_app --factory --reload
 uv run pytest
 uv run pytest --cov=app --cov-report=term-missing --cov-report=html
 uv run ruff check . && uv run ruff format --check . && uv run mypy app

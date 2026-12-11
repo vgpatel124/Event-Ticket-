@@ -36,6 +36,10 @@ select = ["E", "W", "F", "I", "N", "UP", "B", "SIM", "RUF", "ERA"]
 [tool.ruff.lint.flake8-bugbear]
 extend-immutable-calls = ["fastapi.Depends", "fastapi.Query", "fastapi.Path", "fastapi.Body"]
 
+[tool.ruff.lint.isort]
+known-first-party = ["app", "scripts", "tests"]
+known-third-party = ["alembic"]
+
 [tool.mypy]
 python_version = "3.12"
 strict = true

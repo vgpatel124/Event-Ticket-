@@ -8,8 +8,8 @@ Format: `- [x] requirement | proof: tests/integration/test_bookings.py::test_rej
 
 ## 1. Backend: technology and database
 
-- [ ] Backend built with Python + FastAPI (one of the allowed stacks)
-- [ ] Connects to a real database (SQLite file). App does not use an in-memory database
+- [x] Backend built with Python + FastAPI (one of the allowed stacks) | proof: backend/app/main.py::create_app, tests/integration/test_health.py::test_health_endpoint_reports_ok
+- [x] Connects to a real database (SQLite file). App does not use an in-memory database | proof: backend/app/core/config.py (database_url defaults to sqlite:///./event_booking.db), backend/.env.example, tests/integration/test_database.py::test_every_connection_enforces_foreign_keys
 - [ ] RESTful API design (resource URLs, correct HTTP methods and status codes)
 
 ## 2. Authentication

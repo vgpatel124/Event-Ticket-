@@ -4,8 +4,10 @@ from fastapi import APIRouter, Depends, status
 
 from app.api.deps import get_auth_service
 from app.api.error_handlers import ErrorResponse
+from app.auth.dependencies import get_current_user
 from app.auth.schemas import LoginRequest, RegisterRequest, TokenResponse, UserResponse
 from app.auth.service import AuthService
+from app.db.models import User
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -46,3 +48,16 @@ def login(
     result = service.login(email=request.email, password=request.password)
     user = UserResponse.model_validate(result.user)
     return TokenResponse(access_token=result.access_token, user=user)
+
+
+@router.get(
+    "/me",
+    response_model=UserResponse,
+    summary="Get the logged in user",
+    description="Returns the user the bearer token belongs to. Used to restore a session.",
+    responses={
+        status.HTTP_401_UNAUTHORIZED: {"model": ErrorResponse, "description": "Bad token"},
+    },
+)
+def me(user: Annotated[User, Depends(get_current_user)]) -> UserResponse:
+    return UserResponse.model_validate(user)

@@ -19,7 +19,7 @@ class SqlAlchemyUserRepository:
         self.session = session
 
     def find_by_id(self, user_id: int) -> User | None:
-        raise NotImplementedError
+        return self.session.get(User, user_id)
 
     def find_by_email(self, email: str) -> User | None:
         return self.session.scalars(select(User).where(User.email == email)).one_or_none()

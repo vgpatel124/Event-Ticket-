@@ -3,7 +3,13 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
-from app.domain.errors import DomainError, EmailAlreadyRegisteredError, InvalidCredentialsError
+from app.domain.errors import (
+    AdminRequiredError,
+    DomainError,
+    EmailAlreadyRegisteredError,
+    InvalidCredentialsError,
+    InvalidTokenError,
+)
 
 VALIDATION_ERROR = "VALIDATION_ERROR"
 REQUEST_LOCATIONS = {"body", "query", "path", "header", "cookie"}
@@ -11,6 +17,12 @@ REQUEST_LOCATIONS = {"body", "query", "path", "header", "cookie"}
 ERROR_RESPONSES: dict[type[DomainError], tuple[int, str]] = {
     EmailAlreadyRegisteredError: (status.HTTP_409_CONFLICT, "EMAIL_ALREADY_REGISTERED"),
     InvalidCredentialsError: (status.HTTP_401_UNAUTHORIZED, "INVALID_CREDENTIALS"),
+    InvalidTokenError: (status.HTTP_401_UNAUTHORIZED, "INVALID_TOKEN"),
+    AdminRequiredError: (status.HTTP_403_FORBIDDEN, "ADMIN_REQUIRED"),
+}
+
+ERROR_HEADERS: dict[type[DomainError], dict[str, str]] = {
+    InvalidTokenError: {"WWW-Authenticate": "Bearer"},
 }
 
 
@@ -39,7 +51,11 @@ def describe_validation_error(error: RequestValidationError) -> str:
 async def handle_domain_error(request: Request, error: Exception) -> JSONResponse:
     assert isinstance(error, DomainError)
     status_code, code = ERROR_RESPONSES[type(error)]
-    return JSONResponse(status_code=status_code, content=error_body(code, error.message))
+    return JSONResponse(
+        status_code=status_code,
+        content=error_body(code, error.message),
+        headers=ERROR_HEADERS.get(type(error)),
+    )
 
 
 async def handle_validation_error(request: Request, error: Exception) -> JSONResponse:

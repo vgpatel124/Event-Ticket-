@@ -16,3 +16,7 @@ class InvalidCredentialsError(DomainError):
 
 class InvalidTokenError(DomainError):
     default_message = "The access token is missing, invalid or expired."
+
+
+class AdminRequiredError(DomainError):
+    default_message = "This action requires an administrator account."

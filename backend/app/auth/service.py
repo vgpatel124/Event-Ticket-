@@ -44,3 +44,6 @@ class AuthService:
             raise InvalidCredentialsError
         token = self.tokens.issue(user_id=user.id, role=user.role)
         return LoginResult(access_token=token, user=user)
+
+    def current_user(self, token: str) -> User:
+        raise NotImplementedError

@@ -4,6 +4,7 @@ from app.auth.service import AuthService
 from app.core.security import BcryptPasswordHasher
 from app.domain.enums import Role
 from app.domain.errors import EmailAlreadyRegisteredError
+from tests.unit.factories import build_token_service
 from tests.unit.fakes import InMemoryUserRepository
 
 FAST_ROUNDS = 4
@@ -22,7 +23,7 @@ def hasher() -> BcryptPasswordHasher:
 
 @pytest.fixture
 def service(users: InMemoryUserRepository, hasher: BcryptPasswordHasher) -> AuthService:
-    return AuthService(users=users, hasher=hasher)
+    return AuthService(users=users, hasher=hasher, tokens=build_token_service())
 
 
 def test_register_creates_a_user_with_the_user_role(service: AuthService) -> None:

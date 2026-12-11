@@ -8,3 +8,11 @@ class DomainError(Exception):
 
 class EmailAlreadyRegisteredError(DomainError):
     default_message = "An account with this email already exists."
+
+
+class InvalidCredentialsError(DomainError):
+    default_message = "Email or password is incorrect."
+
+
+class InvalidTokenError(DomainError):
+    default_message = "The access token is missing, invalid or expired."

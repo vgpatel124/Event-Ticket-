@@ -8,6 +8,7 @@ from app.auth.service import AuthService
 from app.core.clock import Clock
 from app.core.config import Settings
 from app.core.security import BcryptPasswordHasher, PasswordHasher
+from app.core.tokens import JwtTokenService
 from app.users.repository import SqlAlchemyUserRepository, UserRepository
 
 
@@ -37,8 +38,20 @@ def get_password_hasher(
     return BcryptPasswordHasher(rounds=settings.bcrypt_rounds)
 
 
+def get_token_service(
+    settings: Annotated[Settings, Depends(get_app_settings)],
+    clock: Annotated[Clock, Depends(get_clock)],
+) -> JwtTokenService:
+    return JwtTokenService(
+        secret=settings.jwt_secret,
+        expire_minutes=settings.access_token_expire_minutes,
+        clock=clock,
+    )
+
+
 def get_auth_service(
     users: Annotated[UserRepository, Depends(get_user_repository)],
     hasher: Annotated[PasswordHasher, Depends(get_password_hasher)],
+    tokens: Annotated[JwtTokenService, Depends(get_token_service)],
 ) -> AuthService:
-    return AuthService(users=users, hasher=hasher)
+    return AuthService(users=users, hasher=hasher, tokens=tokens)

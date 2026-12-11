@@ -1,6 +1,6 @@
 # REQUIREMENTS.md: Assessment Requirement Checklist
 
-Every requirement from "TDD Kata: Event Ticket Booking System" (Incubyte), plus the extra points they flagged. Claude Code ticks an item only when it is done, and writes the proof (test name or file path) next to it.
+Every requirement from "TDD Kata: Event Ticket Booking System" (Incubyte), plus the extra points they flagged. Claude Code ticks an item only when a test or file proves it, and writes that proof (test name or file path) next to it. Intent, partial work or a plan never counts as proof; without proof the item stays unticked.
 
 Format: `- [x] requirement | proof: tests/integration/test_bookings.py::test_rejects_zero_tickets`
 
@@ -83,6 +83,33 @@ Format: `- [x] requirement | proof: tests/integration/test_bookings.py::test_rej
 - [ ] Cancelling returns its tickets to seats available
 - [ ] A booking cannot be cancelled twice
 
+### Consistency and integrity (added requirement)
+- [ ] Booking decrements seats with a conditional UPDATE and rowcount check, in the same transaction as the booking insert
+- [ ] A failure after the seat decrement rolls back: seats and bookings both unchanged (rollback test)
+- [ ] Deterministic concurrency test: a booking based on a stale read is rejected by the conditional UPDATE and seats never go negative
+- [ ] At most one threaded concurrency test, with separate sessions and SQLite `busy_timeout`, and it is not flaky
+- [ ] Cancellation flips status with `UPDATE ... WHERE id = ? AND status = 'confirmed'`, checks rowcount and restores seats only if 1 row changed, in one transaction
+- [ ] Cancelling the same booking twice restores seats only once
+- [ ] CHECK constraints enforced by the database: `seats_available >= 0`, `ticket_price_cents >= 0`, `tickets >= 1`, `total_price_cents >= 0`
+- [ ] Foreign keys enforced by the database (bookings to users and events)
+- [ ] Indexes on `bookings.user_id` and `bookings.event_id`
+
+### Event deletion (added requirement)
+- [ ] Deleting an event with confirmed bookings returns 409 with a clear message
+- [ ] Otherwise the event is soft-deleted (`deleted_at`) and its booking history is kept
+- [ ] Archived events are hidden from list, search and get-by-id
+- [ ] Deletion rule documented in README
+
+### Search semantics (added requirement)
+- [ ] Name and venue are case-insensitive partial matches
+- [ ] `date_from` and `date_to` are inclusive, and `date_to` covers the whole day
+- [ ] `min_price` and `max_price` are inclusive
+- [ ] Tests for each boundary, empty params and invalid ranges
+
+### Error responses (added requirement)
+- [ ] `RequestValidationError` handler returns `{ "error": "VALIDATION_ERROR", "message": ... }` with 422 everywhere
+- [ ] Every status code and error code documented in README
+
 ## 7. Frontend: technology
 
 - [ ] Single-page application (SPA)
@@ -108,6 +135,7 @@ Format: `- [x] requirement | proof: tests/integration/test_bookings.py::test_rej
 - [ ] Admin UI: update event
 - [ ] Admin UI: delete event
 - [ ] Admin UI: add seats
+- [ ] Book and Cancel buttons disabled while the request is in flight (no duplicate submits), with tests
 
 ## 9. Frontend: routing and session (added requirement)
 
@@ -176,6 +204,7 @@ Format: `- [x] requirement | proof: tests/integration/test_bookings.py::test_rej
 - [ ] README: screenshots of the final app in action
 - [ ] README: the mandatory "My AI Usage" section
 - [ ] README: test report showing the results of the test suite
+- [ ] README: note that the JWT is kept in `localStorage` for this assignment and HttpOnly cookies would be the production choice
 - [ ] `prompts/` folder at repo root with AI chat history exactly as exported (.md, .json, .jsonl or .txt) or public share links
 - [ ] `prompts/` includes every session used on the assessment (including the planning chat)
 - [ ] `prompts/` not summarised, edited or converted; only credentials, personal info and local file paths redacted

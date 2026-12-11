@@ -1,10 +1,14 @@
 from collections.abc import Iterator
+from typing import Annotated
 
-from fastapi import Request
+from fastapi import Depends, Request
 from sqlalchemy.orm import Session, sessionmaker
 
+from app.auth.service import AuthService
 from app.core.clock import Clock
 from app.core.config import Settings
+from app.core.security import BcryptPasswordHasher, PasswordHasher
+from app.users.repository import SqlAlchemyUserRepository, UserRepository
 
 
 def get_app_settings(request: Request) -> Settings:
@@ -21,3 +25,20 @@ def get_session(request: Request) -> Iterator[Session]:
     session_factory: sessionmaker[Session] = request.app.state.session_factory
     with session_factory() as session:
         yield session
+
+
+def get_user_repository(session: Annotated[Session, Depends(get_session)]) -> UserRepository:
+    return SqlAlchemyUserRepository(session)
+
+
+def get_password_hasher(
+    settings: Annotated[Settings, Depends(get_app_settings)],
+) -> PasswordHasher:
+    return BcryptPasswordHasher(rounds=settings.bcrypt_rounds)
+
+
+def get_auth_service(
+    users: Annotated[UserRepository, Depends(get_user_repository)],
+    hasher: Annotated[PasswordHasher, Depends(get_password_hasher)],
+) -> AuthService:
+    return AuthService(users=users, hasher=hasher)

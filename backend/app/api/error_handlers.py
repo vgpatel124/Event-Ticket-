@@ -1,0 +1,55 @@
+from fastapi import FastAPI, Request, status
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel, Field
+
+from app.domain.errors import DomainError, EmailAlreadyRegisteredError
+
+VALIDATION_ERROR = "VALIDATION_ERROR"
+REQUEST_LOCATIONS = {"body", "query", "path", "header", "cookie"}
+
+ERROR_RESPONSES: dict[type[DomainError], tuple[int, str]] = {
+    EmailAlreadyRegisteredError: (status.HTTP_409_CONFLICT, "EMAIL_ALREADY_REGISTERED"),
+}
+
+
+class ErrorResponse(BaseModel):
+    error: str = Field(description="Machine readable error code in upper snake case.")
+    message: str = Field(description="Human readable explanation of the error.")
+
+
+def error_body(code: str, message: str) -> dict[str, str]:
+    return ErrorResponse(error=code, message=message).model_dump()
+
+
+def describe_location(location: tuple[int | str, ...]) -> str:
+    parts = [str(part) for part in location if part not in REQUEST_LOCATIONS]
+    return ".".join(parts) or "request"
+
+
+def describe_validation_error(error: RequestValidationError) -> str:
+    problems = [
+        f"{describe_location(tuple(problem['loc']))}: {problem['msg']}"
+        for problem in error.errors()
+    ]
+    return "; ".join(problems)
+
+
+async def handle_domain_error(request: Request, error: Exception) -> JSONResponse:
+    assert isinstance(error, DomainError)
+    status_code, code = ERROR_RESPONSES[type(error)]
+    return JSONResponse(status_code=status_code, content=error_body(code, error.message))
+
+
+async def handle_validation_error(request: Request, error: Exception) -> JSONResponse:
+    assert isinstance(error, RequestValidationError)
+    message = describe_validation_error(error)
+    return JSONResponse(
+        status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+        content=error_body(VALIDATION_ERROR, message),
+    )
+
+
+def register_error_handlers(app: FastAPI) -> None:
+    app.add_exception_handler(DomainError, handle_domain_error)
+    app.add_exception_handler(RequestValidationError, handle_validation_error)

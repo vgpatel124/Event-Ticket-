@@ -4,7 +4,9 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.api.error_handlers import register_error_handlers
 from app.api.health import router as health_router
+from app.auth.router import router as auth_router
 from app.core.clock import SystemClock
 from app.core.config import Settings, get_settings
 from app.db.session import create_db_engine, create_session_factory
@@ -33,5 +35,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         allow_methods=["*"],
         allow_headers=["*"],
     )
+    register_error_handlers(app)
     app.include_router(health_router, prefix=API_PREFIX)
+    app.include_router(auth_router, prefix=API_PREFIX)
     return app

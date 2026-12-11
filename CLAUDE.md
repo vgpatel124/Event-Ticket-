@@ -11,7 +11,7 @@ Event Ticket Booking System, built as the Incubyte TDD kata. Monorepo:
 - `.github/workflows/ci.yml`: lint, type check, test with coverage, build, on every push and PR.
 - `prompts/`: raw AI chat history for the assessment. Never touch it.
 
-The phased plan lives in `PLAN.md`. Every requirement from the assessment PDF is listed in `REQUIREMENTS.md`. Work on one phase at a time and do not start the next phase unless asked. At the end of each phase, tick the items in `REQUIREMENTS.md` that the phase completed and point to the test or file that proves each one.
+The phased plan lives in `PLAN.md`. Every requirement from the assessment PDF is listed in `REQUIREMENTS.md`. Work on one phase at a time and do not start the next phase unless asked. At the end of each phase, tick the items in `REQUIREMENTS.md` that the phase completed and point to the test or file that proves each one. Never tick an item on intent or partial work: if no test or file proves it yet, it stays unticked.
 
 ## Non-negotiable process rules (the assessment is graded on these)
 
@@ -136,8 +136,12 @@ Rules:
 - **Clock**: services get "now" from the injected `Clock`, never `datetime.now()` directly, so time rules are deterministic in tests. All datetimes are UTC.
 - **Money**: store ticket price and total price as integer cents. Never floats. Schemas expose a decimal string or cents consistently (document the choice in README).
 - **Price snapshot**: a booking stores `unit_price_cents` and `total_price_cents` at booking time, so later event price edits never change existing bookings.
-- **Atomic seats**: decrement with a conditional update (`UPDATE events SET seats_available = seats_available - :n WHERE id = :id AND seats_available >= :n`), check `rowcount`, and create the booking in the same transaction. Cancellation returns seats in the same transaction that flips the status.
-- **SQLite specifics**: enable `PRAGMA foreign_keys=ON` on every connection (SQLite ignores FKs otherwise). Add a unique constraint on `events.code` and on `users.email`, and also check in the service for a clean error.
+- **Atomic seats**: decrement with a conditional update (`UPDATE events SET seats_available = seats_available - :n WHERE id = :id AND seats_available >= :n`), check `rowcount`, and create the booking in the same transaction. If anything fails after the decrement, the whole transaction rolls back, so seats and bookings are both unchanged.
+- **Atomic cancellation**: flip the status with a conditional update (`UPDATE bookings SET status = 'cancelled', cancelled_at = :now WHERE id = :id AND status = 'confirmed'`), check `rowcount`, and return the seats only when exactly 1 row changed, all in one transaction. Cancelling the same booking twice returns the seats once.
+- **Event deletion**: `DELETE /api/events/{id}` returns 409 when the event has confirmed bookings. Otherwise it soft-deletes by setting `deleted_at`, so booking history is kept. Archived events are hidden from list, search and get-by-id (404).
+- **Search semantics**: `name` and `venue` are case-insensitive partial matches. `date_from` and `date_to` are inclusive dates (UTC); `date_to` covers the whole day. `min_price` and `max_price` are inclusive. Empty parameters mean "no filter". `date_from > date_to` or `min_price > max_price` is a validation error.
+- **SQLite specifics**: enable `PRAGMA foreign_keys=ON` on every connection (SQLite ignores FKs otherwise). Add a unique constraint on `events.code` and on `users.email`, and also check in the service for a clean error. Set a `busy_timeout` on every connection so concurrent writers wait instead of failing at once.
+- **Database integrity**: the database enforces the rules too, not only the service. CHECK constraints: `seats_available >= 0`, `ticket_price_cents >= 0`, `tickets >= 1`, `total_price_cents >= 0`. Indexes on `bookings.user_id` and `bookings.event_id`. Integration tests prove the constraints and foreign keys are enforced.
 - **Auth**: passwords hashed with bcrypt. JWT (HS256) with `sub` = user id and `role`. Registration always creates role `user`; admins come only from `scripts/seed_admin.py` using env vars. Dependencies: `get_current_user`, `require_admin`.
 - Use type hints everywhere; mypy must pass.
 - OpenAPI docs are served by FastAPI at `/docs`; keep endpoint summaries and response models accurate.
@@ -146,14 +150,20 @@ Rules:
 
 | Case | Status |
 |---|---|
-| Schema validation failure, invalid ticket count, invalid search range | 400 or 422 (pick one and use it consistently; document it) |
+| Schema validation failure, invalid ticket count, invalid search range | 422 |
 | Missing or invalid token | 401 |
 | Not admin, or not the booking owner | 403 |
 | Event or booking not found | 404 |
 | Duplicate event code, email already registered, booking already cancelled, not enough seats | 409 |
 | Event already started (booking or cancelling) | 400 with a clear message |
 
-Error body shape everywhere: `{ "error": "<ErrorCode>", "message": "<human readable>" }`.
+Error body shape everywhere: `{ "error": "<ERROR_CODE>", "message": "<human readable>" }`, with codes in upper snake case (for example `EMAIL_ALREADY_REGISTERED`). `api/error_handlers.py` registers a handler for FastAPI's `RequestValidationError` so every validation failure returns 422 with `{ "error": "VALIDATION_ERROR", "message": ... }`, never FastAPI's default `detail` list. Every status code and error code is documented in README.
+
+### Backend testing rules
+
+- **Concurrency**: the primary test is deterministic: read the event, let a competing booking take the seats, then book with the stale read and assert the conditional UPDATE rejects it and seats never go negative. At most one threaded test, using separate sessions and the SQLite `busy_timeout`; it must never be flaky.
+- **Rollback**: a test forces a failure after the seat decrement and asserts that both seats and bookings are unchanged.
+- **Constraints**: tests insert rows that break each CHECK constraint and foreign key directly through SQLAlchemy and assert the database rejects them.
 
 ### Backend routing
 
@@ -187,7 +197,7 @@ Error body shape everywhere: `{ "error": "<ErrorCode>", "message": "<human reada
 
 ### Session
 
-- On login, store the JWT and user (id, name, email, role) in an `AuthProvider` context, persisted to `localStorage`.
+- On login, store the JWT and user (id, name, email, role) in an `AuthProvider` context, persisted to `localStorage`. README notes that `localStorage` is used for this assignment and that HttpOnly cookies would be the production choice.
 - On app start, if a token exists, call `GET /api/auth/me` to validate it and restore the user. Show a splash/loading state until this finishes, so guards never flash the wrong page.
 - Read the token's `exp` claim and log the user out automatically when it expires, with a "session expired, please log in again" toast.
 - Any 401 from the API logs the user out and redirects to `/login`, keeping the current location to return to.
@@ -203,6 +213,7 @@ Error body shape everywhere: `{ "error": "<ErrorCode>", "message": "<human reada
 - Server state through TanStack Query; no ad hoc fetching inside components.
 - Small single-purpose components, accessible forms (labels, aria attributes, keyboard support).
 - Mobile-first responsive layout with Tailwind. Every list has loading, empty and error states.
+- Buttons that send a request (Book, Cancel) are disabled while the request is in flight, so a double click never submits twice. Tests prove it.
 - Tests with Vitest + React Testing Library + MSW, written before the component where practical. Test what the user sees, not internals.
 - Semantic HTML5 (`header`, `nav`, `main`, `section`, `article`, `form`, `dialog`), Tailwind for styling, small custom CSS3 only where Tailwind cannot express it (for example keyframe animations).
 - Follow the design direction in `PLAN.md` Phase 7. The UI is graded on creativity, visual appeal, responsiveness and user experience, so it must look like a finished product, not a default template.
@@ -249,5 +260,5 @@ Keep these working and update this section if anything changes.
 - Full suite green, ruff and mypy clean, coverage not reduced (target 90%+ on backend)
 - No business logic in routers or React components
 - No comments anywhere in the code, names are simple and clear
-- Matching items ticked in `REQUIREMENTS.md`
+- Matching items ticked in `REQUIREMENTS.md`, each only when a test or file proves it, with that proof written next to the item
 - `.env.example`, README and this file updated if setup or behaviour changed

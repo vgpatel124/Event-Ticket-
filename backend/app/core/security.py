@@ -1,5 +1,9 @@
 from typing import Protocol
 
+import bcrypt
+
+ENCODING = "utf-8"
+
 
 class PasswordHasher(Protocol):
     def hash(self, password: str) -> str: ...
@@ -12,7 +16,8 @@ class BcryptPasswordHasher:
         self.rounds = rounds
 
     def hash(self, password: str) -> str:
-        raise NotImplementedError
+        salt = bcrypt.gensalt(rounds=self.rounds)
+        return bcrypt.hashpw(password.encode(ENCODING), salt).decode(ENCODING)
 
     def verify(self, password: str, password_hash: str) -> bool:
-        raise NotImplementedError
+        return bcrypt.checkpw(password.encode(ENCODING), password_hash.encode(ENCODING))

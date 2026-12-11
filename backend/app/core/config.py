@@ -22,6 +22,12 @@ class Settings(BaseSettings):
         gt=0,
         description="Minutes before an access token expires.",
     )
+    bcrypt_rounds: int = Field(
+        default=12,
+        ge=4,
+        le=31,
+        description="bcrypt cost factor used when hashing passwords.",
+    )
     cors_origins: list[str] = Field(
         default=["http://localhost:5173"],
         description="Origins allowed to call the API from a browser.",

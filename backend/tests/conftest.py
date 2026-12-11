@@ -14,6 +14,7 @@ from app.db.session import create_db_engine
 from app.main import create_app
 
 TEST_JWT_SECRET = "test-secret-that-is-long-enough-for-hs256"
+FAST_BCRYPT_ROUNDS = 4
 TEST_NOW = datetime(2026, 1, 15, 12, 0, tzinfo=UTC)
 
 
@@ -24,7 +25,11 @@ def database_url(tmp_path: Path) -> str:
 
 @pytest.fixture
 def settings(database_url: str) -> Settings:
-    return Settings(database_url=database_url, jwt_secret=TEST_JWT_SECRET)
+    return Settings(
+        database_url=database_url,
+        jwt_secret=TEST_JWT_SECRET,
+        bcrypt_rounds=FAST_BCRYPT_ROUNDS,
+    )
 
 
 @pytest.fixture

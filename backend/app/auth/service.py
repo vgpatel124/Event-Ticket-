@@ -1,6 +1,12 @@
 from app.core.security import PasswordHasher
 from app.db.models import User
+from app.domain.enums import Role
+from app.domain.errors import EmailAlreadyRegisteredError
 from app.users.repository import UserRepository
+
+
+def normalize_email(email: str) -> str:
+    return email.strip().lower()
 
 
 class AuthService:
@@ -9,4 +15,13 @@ class AuthService:
         self.hasher = hasher
 
     def register(self, name: str, email: str, password: str) -> User:
-        raise NotImplementedError
+        normalized_email = normalize_email(email)
+        if self.users.find_by_email(normalized_email) is not None:
+            raise EmailAlreadyRegisteredError
+        user = User(
+            name=name,
+            email=normalized_email,
+            password_hash=self.hasher.hash(password),
+            role=Role.USER,
+        )
+        return self.users.add(user)

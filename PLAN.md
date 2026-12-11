@@ -72,12 +72,13 @@ Behaviours (the test checklist):
 10. `scripts/seed_admin.py` creates an admin from env vars, idempotently
 11. `GET /api/auth/me` returns the current user for a valid token and 401 otherwise (used by the frontend to restore the session on reload)
 12. Token carries an `exp` claim from a configurable expiry setting; an expired token is rejected
+13. Every request validation failure returns 422 with `{ "error": "VALIDATION_ERROR", "message": ... }` through a `RequestValidationError` handler in `api/error_handlers.py`, never FastAPI's default `detail` list
 
 Slices (8 commits):
 
 | Slice | Behaviours | Commits |
 |---|---|---|
-| A. Registration | 1, 2, 3, 4, 9 | red + green |
+| A. Registration and validation error shape | 1, 2, 3, 4, 9, 13 | red + green |
 | B. Login and token | 5, 6, 12 | red + green |
 | C. Protected routes, admin guard, `/me` | 7, 8, 11 | red + green |
 | D. Admin seed script | 10 | red + green |
@@ -89,32 +90,35 @@ Slices (8 commits):
 
 ## Phase 3: Events CRUD (TDD)
 
-Model: `id`, `code` (unique), `name`, `venue`, `category` (enum: concert, conference, sports, theatre), `starts_at` (UTC datetime), `ticket_price_cents`, `seats_available`, `created_at`, `updated_at`.
+Model: `id`, `code` (unique), `name`, `venue`, `category` (enum: concert, conference, sports, theatre), `starts_at` (UTC datetime), `ticket_price_cents`, `seats_available`, `created_at`, `updated_at`, `deleted_at` (nullable, set when the event is archived).
+
+Database constraints (in the model and migration): unique `code`, CHECK `seats_available >= 0`, CHECK `ticket_price_cents >= 0`.
 
 Behaviours:
 
 1. Admin creates an event via `POST /api/events` (201)
 2. Non-admin gets 403 on create; no token gets 401
 3. Creating with an existing `code` returns 409 with a clear message
-4. Validation: price >= 0, seats >= 0, non-empty name/venue/code, valid category
+4. Validation: price >= 0, seats >= 0, non-empty name/venue/code, valid category. Invalid input returns 422 with `VALIDATION_ERROR`. The database also rejects a negative price or negative seats inserted directly (CHECK constraint test)
 5. `GET /api/events` returns only upcoming events (starts_at > now), ordered by date; requires login
 6. `PUT /api/events/{id}` updates fields (admin only); 404 for unknown id
 7. Updating to a code used by **another** event returns 409; keeping its own code is fine
-8. `DELETE /api/events/{id}` (admin only) returns 204; 404 for unknown id
+8. `DELETE /api/events/{id}` (admin only) returns 204 and soft-deletes the event (`deleted_at` set, row kept); 404 for an unknown or already archived id
 9. `GET /api/events/{id}` returns one event (any logged-in user) and 404 for unknown id; used to prefill the admin edit form
 10. Every event response includes all required fields: id, code, name, venue, category, starts_at, ticket price, seats_available
+11. Archived events are hidden: not in `GET /api/events`, and `GET /api/events/{id}` and `PUT /api/events/{id}` return 404 for them
 
-(The rule for deleting an event that has bookings is tested in Phase 5, once bookings exist.)
+(The 409 rule for deleting an event that has confirmed bookings is tested in Phase 5, once bookings exist. Archived events are excluded from search in Phase 4.)
 
 Slices (9 commits):
 
 | Slice | Behaviours | Commits |
 |---|---|---|
-| Model and migration | none | 1 chore |
+| Model and migration (with CHECK constraints and `deleted_at`) | none | 1 chore |
 | A. Create with validation and unique code | 1, 2, 3, 4 | red + green |
 | B. List upcoming and get one | 5, 9, 10 | red + green |
 | C. Update with code uniqueness | 6, 7 | red + green |
-| D. Delete | 8 | red + green |
+| D. Soft delete and hidden archived events | 8, 11 | red + green |
 
 **Prompt:**
 > Do Phase 3 from PLAN.md with strict TDD per CLAUDE.md. Create the Event model and Alembic migration first, with a chore COMMIT CHECKPOINT. Then go slice by slice (A to D), one red and one green checkpoint per slice. EventService depends on an EventRepository Protocol and the Clock. Use FixedClock in tests for the "upcoming" rule. Stay within 9 commits. Pause after slice B. End with a PUSH CHECKPOINT.
@@ -123,12 +127,15 @@ Slices (9 commits):
 
 ## Phase 4: Search (TDD)
 
-`GET /api/events/search` with optional query params: `name` (case-insensitive partial), `venue` (partial), `category`, `date_from`, `date_to`, `min_price`, `max_price`. All filters combine with AND. Only upcoming events.
+`GET /api/events/search` with optional query params: `name` (case-insensitive partial), `venue` (case-insensitive partial), `category`, `date_from`, `date_to` (dates, UTC, both inclusive; `date_to` covers the whole day up to 23:59:59.999999), `min_price`, `max_price` (both inclusive). All filters combine with AND. Only upcoming, non-archived events.
 
 Behaviours: each filter works on its own, then:
+- `name` and `venue` match ignoring case and as partial text (`JAZZ` finds "Late Night Jazz")
+- Boundary tests: an event exactly on `date_from`, one at 23:59 on `date_to`, one at 00:00 the day after `date_to` (excluded); an event priced exactly `min_price` and one exactly `max_price` (both included)
 - Combined filters work together
-- `date_from > date_to` or `min_price > max_price` is rejected with a clear error
-- No params returns all upcoming events
+- `date_from > date_to` or `min_price > max_price` is rejected with 422 `VALIDATION_ERROR` and a clear message; `date_from == date_to` and `min_price == max_price` are valid
+- No params, or empty params (`?name=&venue=`), return all upcoming events
+- Archived (soft-deleted) events never appear in results
 - No matches returns an empty list, not 404
 - `GET /api/events/search` is never captured by the `/api/events/{id}` route (route order test)
 - Search requires a token (401 without)
@@ -137,9 +144,9 @@ Slices (6 commits):
 
 | Slice | Behaviours | Commits |
 |---|---|---|
-| A. Text and category filters | name, venue, category | red + green |
-| B. Range filters | date range, price range, invalid range errors | red + green |
-| C. Combined and edge cases | combined filters, no params, no matches, route order, 401 | red + green |
+| A. Text and category filters | name, venue (case-insensitive partial), category | red + green |
+| B. Range filters | date range, price range, inclusive boundaries, invalid range errors | red + green |
+| C. Combined and edge cases | combined filters, no or empty params, no matches, archived hidden, route order, 401 | red + green |
 
 **Prompt:**
 > Do Phase 4 from PLAN.md with strict TDD per CLAUDE.md. Put the filter building in the repository behind a `EventSearchCriteria` value object so the service stays clean. One red and one green checkpoint per slice (A to C). Stay within 6 commits. End with a PUSH CHECKPOINT.
@@ -150,6 +157,8 @@ Slices (6 commits):
 
 Model: `id`, `user_id`, `event_id`, `tickets`, `unit_price_cents`, `total_price_cents`, `status` (confirmed | cancelled), `booked_at`, `cancelled_at` (nullable).
 
+Database constraints (in the model and migration): foreign keys to `users` and `events`, CHECK `tickets >= 1`, CHECK `total_price_cents >= 0`, indexes on `bookings.user_id` and `bookings.event_id`.
+
 Behaviours for `POST /api/events/{id}/book` with `{ "tickets": n }`:
 
 1. Successful booking returns 201 with the booking record; seats_available decreases by n
@@ -157,10 +166,10 @@ Behaviours for `POST /api/events/{id}/book` with `{ "tickets": n }`:
 3. Tickets of 0, negative, decimal (2.5) or non-number are rejected; seats unchanged
 4. Tickets greater than seats_available rejected with 409; seats unchanged
 5. Booking an event whose start time has passed is rejected; seats unchanged
-6. Booking an unknown event returns 404
+6. Booking an unknown or archived event returns 404
 7. Booking a sold-out event (0 seats) is rejected
 8. Changing the event price later does not change existing bookings' totals
-9. Seat decrement is atomic: write a test that simulates two bookings competing for the last seats and assert seats never go negative (conditional UPDATE + rowcount check)
+9. Seat decrement is atomic (conditional UPDATE + rowcount check). Primary test is deterministic: read the event, let a competing booking take the last seats, then book with the stale read and assert the conditional UPDATE rejects it and seats never go negative. At most one extra threaded test with separate sessions and SQLite `busy_timeout` set on every connection; it must not be flaky
 
 `POST /api/events/{id}/add-seats` with `{ "seats": n }`:
 
@@ -176,31 +185,36 @@ Behaviours for `POST /api/events/{id}/book` with `{ "tickets": n }`:
 13. Owner cancels before event start: status becomes cancelled, `cancelled_at` set, seats returned to the event
 14. Another user cannot cancel it (403); seats unchanged
 15. Cancelling after the event has started is rejected; seats unchanged
-16. Cancelling an already cancelled booking returns 409; seats not returned twice
+16. Cancellation is atomic: `UPDATE bookings SET status = 'cancelled' WHERE id = :id AND status = 'confirmed'`, check `rowcount`, and restore seats only if exactly 1 row changed, all in one transaction. Cancelling an already cancelled booking returns 409, and cancelling the same booking twice restores the seats only once
 17. Unknown booking id returns 404
 
 `DELETE /api/events/{id}` with bookings:
 
-18. Deleting an event that has confirmed bookings is rejected with 409 and a clear message (admin must cancel bookings first). Document this in README.
+18. Deleting an event that has confirmed bookings is rejected with 409 and a clear message (admin must cancel bookings first). An event with only cancelled bookings is soft-deleted, and those bookings still appear in `GET /api/bookings/me` with their event summary. Document this in README.
+
+Integrity and transactions:
+
+19. Rollback: a failure forced after the seat decrement (for example the booking insert raises) leaves both `seats_available` and the bookings table unchanged
+20. The database rejects a booking with `tickets < 1`, a negative `total_price_cents`, an unknown `user_id` or an unknown `event_id` inserted directly (CHECK and foreign key tests)
 
 Slices (10 commits; the Booking model and migration go into slice A's green commit):
 
 | Slice | Behaviours | Commits |
 |---|---|---|
-| A. Successful booking and booking record | 1, 2, 8 | red + green |
+| A. Successful booking, booking record, DB constraints | 1, 2, 8, 20 | red + green |
 | B. Ticket validation and unknown or sold-out events | 3, 4, 6, 7 | red + green |
-| C. Past events and atomic seats | 5, 9 | red + green |
+| C. Past events, atomic seats, rollback | 5, 9, 19 | red + green |
 | D. Add seats and my bookings | 10, 11, 12 | red + green |
 | E. Cancellation and delete-with-bookings rule | 13, 14, 15, 16, 17, 18 | red + green |
 
 **Prompt:**
-> Do Phase 5 from PLAN.md with strict TDD per CLAUDE.md. Put the Booking model and migration in slice A's green commit. BookingService depends on BookingRepository, EventRepository and Clock. Every rule must be enforced in the service and tested at both unit level (fakes) and integration level (real SQLite). Make the seat change and booking write happen in one transaction. One red and one green checkpoint per slice (A to E), exactly 10 commits. Pause after slices A, C and E so I can review. End with a PUSH CHECKPOINT.
+> Do Phase 5 from PLAN.md with strict TDD per CLAUDE.md. Put the Booking model and migration in slice A's green commit. BookingService depends on BookingRepository, EventRepository and Clock. Every rule must be enforced in the service and tested at both unit level (fakes) and integration level (real SQLite). Make the seat change and booking write happen in one transaction, and the status flip and seat return happen in one transaction. Concurrency tests must be deterministic; at most one threaded test. One red and one green checkpoint per slice (A to E), exactly 10 commits. Pause after slices A, C and E so I can review. End with a PUSH CHECKPOINT.
 
 ---
 
 ## Phase 6: Backend hardening
 
-- Consistent error body via exception handlers; test one case per domain error
+- Consistent error body via exception handlers; test one case per domain error (the `RequestValidationError` handler already exists from Phase 2)
 - CORS configured from env (frontend origin)
 - OpenAPI summaries, tags and response models filled in
 - Coverage report: aim for 90%+, add tests only for meaningful untested branches
@@ -230,6 +244,7 @@ The PDF says: "This is a chance to show your creativity. The application should 
 
 - Event card shows name, venue, category stamp, formatted local date and time, "starts in 3 days" relative label, price, and a seats-left bar that turns amber when low and shows "Sold out" at 0
 - Book button disabled with a visible reason: "Sold out" or "Event started"
+- Book and Cancel buttons disabled while their request is in flight, so a double click never sends two requests
 - Booking dialog: quantity stepper (minus/plus and typed input) limited to 1 to seats available, live total price, inline validation, confirm button with loading state
 - After booking: success toast, seats updated on screen immediately (invalidate queries), link to "My Bookings"
 - My Bookings: tabs or filter for Upcoming / Past / Cancelled, status badge, total paid, booked on date. "Cancel" shown only on confirmed bookings for events not yet started, with a confirm dialog
@@ -261,11 +276,11 @@ Slices (10 commits, one prompt per slice):
 | F1. Scaffold, design tokens, layout, API client | 1, 2 | 1 chore |
 | F2. Session, routing, guards, login and register | 3, 4, 5 | red + green |
 | F3. Dashboard and search/filter | 6, 7 | red + green |
-| F4. Booking dialog and My Bookings with cancel | 8, 9 | red + green |
+| F4. Booking dialog and My Bookings with cancel, no double submit | 8, 9 | red + green |
 | F5. Admin pages | 10 | red + green |
 | F6. Polish, dark mode, mobile, SPA rewrites | 11, 12 | 1 feat |
 
-Tests to include for routing and session: unauthenticated user visiting `/bookings` is sent to `/login` and returned to `/bookings` after login; normal user visiting `/admin/events` sees 403; logged-in user visiting `/login` goes to `/`; an API 401 logs the user out; an expired token logs the user out; logout clears data from the screen.
+Tests to include for routing and session: unauthenticated user visiting `/bookings` is sent to `/login` and returned to `/bookings` after login; normal user visiting `/admin/events` sees 403; logged-in user visiting `/login` goes to `/`; an API 401 logs the user out; an expired token logs the user out; logout clears data from the screen. For F4: clicking Book or Cancel twice while the request is pending sends only one request, and the button is disabled until it settles.
 
 **Prompt:**
 > Do Phase 7 slice F<N> from PLAN.md. Follow sections 7A and 7B for design and UX, and the routing and session rules in CLAUDE.md. For F2 to F5: write the slice's tests first with RTL + MSW (one red COMMIT CHECKPOINT, wait), then build the whole slice (one green COMMIT CHECKPOINT, wait). F1 and F6 get one checkpoint each. No extra refactor checkpoints unless clearly needed. Keep fetching in hooks under `src/features/*/api`. No comments in code, simple clear names. At the end, tick the matching items in REQUIREMENTS.md and include them in the last checkpoint. After F3 and after F6, give me a PUSH CHECKPOINT.
@@ -297,9 +312,9 @@ Push points in Phase 7: after F3 (half the frontend) and after F6 (frontend done
 README sections:
 1. Project overview and feature list
 2. Live demo links + demo credentials
-3. Tech stack and architecture diagram (layers + folder structure), key design decisions (price snapshot, atomic seats, Clock, domain errors, delete-with-bookings rule, why SQLite)
-4. Local setup: backend and frontend, step by step, plus env vars table
-5. API reference table (all endpoints, auth requirement, status codes) and link to `/docs`
+3. Tech stack and architecture diagram (layers + folder structure), key design decisions (price snapshot, atomic seats and atomic cancellation, rollback, CHECK constraints, Clock, domain errors, soft delete and the delete-with-bookings rule, search semantics, why SQLite)
+4. Local setup: backend and frontend, step by step, plus env vars table and a security note: the JWT is kept in `localStorage` for this assignment; in production an HttpOnly, Secure, SameSite cookie would be the better choice
+5. API reference table (all endpoints, auth requirement, every status code and error code, including 422 `VALIDATION_ERROR` for all validation failures) and link to `/docs`
 6. Running tests + **Test report** (paste pytest and vitest summary output and coverage %; also commit `docs/test-report.md`)
 7. Screenshots (`docs/screenshots/`): login, dashboard, search, booking dialog, my bookings, admin form, mobile view
 8. **My AI Usage** (mandatory): tools used (Claude Code, Claude chat for planning), how you used each, what you wrote or changed yourself, where the AI was wrong and how you caught it, reflection on impact

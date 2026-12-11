@@ -1,0 +1,199 @@
+# REQUIREMENTS.md: Assessment Requirement Checklist
+
+Every requirement from "TDD Kata: Event Ticket Booking System" (Incubyte), plus the extra points they flagged. Claude Code ticks an item only when it is done, and writes the proof (test name or file path) next to it.
+
+Format: `- [x] requirement | proof: tests/integration/test_bookings.py::test_rejects_zero_tickets`
+
+---
+
+## 1. Backend: technology and database
+
+- [ ] Backend built with Python + FastAPI (one of the allowed stacks)
+- [ ] Connects to a real database (SQLite file). App does not use an in-memory database
+- [ ] RESTful API design (resource URLs, correct HTTP methods and status codes)
+
+## 2. Authentication
+
+- [ ] Users can register: `POST /api/auth/register`
+- [ ] Users can log in: `POST /api/auth/login`
+- [ ] Token-based authentication with JWT
+- [ ] JWT secures the protected endpoints (401 without or with invalid token)
+- [ ] Admin role exists and admin-only endpoints reject normal users (403)
+
+## 3. Events endpoints (all protected)
+
+- [ ] `POST /api/events` adds a new event, admin only
+- [ ] `GET /api/events` lists all upcoming events
+- [ ] `GET /api/events/search` searches by name
+- [ ] `GET /api/events/search` searches by venue
+- [ ] `GET /api/events/search` searches by category
+- [ ] `GET /api/events/search` searches by date range
+- [ ] `GET /api/events/search` searches by price range
+- [ ] `PUT /api/events/:id` updates an event, admin only
+- [ ] `DELETE /api/events/:id` deletes an event, admin only
+
+## 4. Bookings endpoints (all protected)
+
+- [ ] `POST /api/events/:id/book` books tickets with body `{ "tickets": n }`
+- [ ] Seats available decrease by the number of tickets booked
+- [ ] `POST /api/events/:id/add-seats` with body `{ "seats": n }`, admin only
+- [ ] `GET /api/bookings/me` returns the logged-in user's bookings
+- [ ] `POST /api/bookings/:id/cancel` cancels a booking, only by the user who made it
+
+## 5. Event data model
+
+- [ ] Unique ID
+- [ ] Event code
+- [ ] Name
+- [ ] Venue
+- [ ] Category (concert, conference, sports, theatre)
+- [ ] Date and time
+- [ ] Ticket price
+- [ ] Number of seats available
+
+## 6. Business rules
+
+### Unique event code
+- [ ] Two events cannot share an event code
+- [ ] Adding an event with an existing code is rejected with a clear error
+- [ ] Updating an event to an existing code is rejected with a clear error
+
+### Ticket count
+- [ ] Tickets must be a whole number (decimals rejected)
+- [ ] Tickets must be at least 1 (0 and negatives rejected)
+- [ ] Tickets must not exceed seats available
+- [ ] Invalid requests are rejected with a clear error
+- [ ] Seats available do not change when a request is invalid
+
+### No past events
+- [ ] An event whose date and time have passed cannot be booked
+
+### Booking record
+- [ ] Stores the user
+- [ ] Stores the event
+- [ ] Stores the number of tickets
+- [ ] Stores the total price = ticket price at time of booking x tickets
+- [ ] Stores the date and time of booking
+- [ ] Stores a status: confirmed or cancelled
+
+### Cancellation
+- [ ] Only the user who made the booking can cancel it
+- [ ] Only before the event starts
+- [ ] Cancelling marks the booking as cancelled
+- [ ] Cancelling returns its tickets to seats available
+- [ ] A booking cannot be cancelled twice
+
+## 7. Frontend: technology
+
+- [ ] Single-page application (SPA)
+- [ ] HTML5 (semantic elements)
+- [ ] CSS3
+- [ ] Tailwind
+- [ ] React
+
+## 8. Frontend: functionality
+
+- [ ] User registration form
+- [ ] User login form
+- [ ] Dashboard or homepage showing all upcoming events
+- [ ] Search events
+- [ ] Filter events
+- [ ] "Book" button on each event
+- [ ] User chooses how many tickets to book
+- [ ] Book button disabled when the event is sold out
+- [ ] Book button disabled when the event has already started
+- [ ] "My Bookings" page listing the logged-in user's bookings
+- [ ] "Cancel" button on bookings that can still be cancelled (and only those)
+- [ ] Admin UI: add event
+- [ ] Admin UI: update event
+- [ ] Admin UI: delete event
+- [ ] Admin UI: add seats
+
+## 9. Frontend: routing and session (added requirement)
+
+- [ ] Route table implemented as in CLAUDE.md
+- [ ] Guests are redirected to login from protected pages, and returned after login
+- [ ] Non-admins cannot reach admin pages
+- [ ] Logged-in users are redirected away from login and register
+- [ ] Session restored on page reload via `GET /api/auth/me`
+- [ ] Auto logout when the token expires
+- [ ] Any 401 logs the user out
+- [ ] Logout clears cached data; cross-tab logout works
+- [ ] Search filters kept in the URL (refresh, share, back/forward work)
+- [ ] Refreshing any route works in the deployed app (SPA rewrites)
+- [ ] 404 and 403 pages
+
+## 10. Design (graded: creativity, visual appeal, responsiveness, UX)
+
+- [ ] Clear, original visual direction (not a default template)
+- [ ] Visually appealing: consistent colours, typography, spacing, icons
+- [ ] Responsive on phone, tablet, desktop (checked at 375px, 768px, 1280px)
+- [ ] Great UX: loading skeletons, empty states, error states with retry
+- [ ] Toasts for success and errors with clear messages
+- [ ] Confirm dialogs for destructive actions (cancel booking, delete event)
+- [ ] Inline form validation and server errors shown next to the field
+- [ ] Accessible: keyboard navigation, focus states, labels, contrast
+- [ ] Dark mode (extra)
+
+## 11. Process: TDD
+
+- [ ] Tests written before implementation
+- [ ] Clear Red-Green-Refactor pattern visible in commit history, especially backend
+- [ ] High test coverage (backend 90%+)
+- [ ] Meaningful test cases (business rules, edge cases, not just happy paths)
+- [ ] Frontend tests for key flows
+
+## 12. Process: clean code
+
+- [ ] Clean, readable, maintainable code
+- [ ] SOLID principles followed (layered: router, service, repository; dependency inversion)
+- [ ] Clear naming conventions (simple, clear function names)
+- [ ] No comments in code (user rule); documentation carried by names, README and OpenAPI
+- [ ] Clear folder structure (extra point they flagged)
+
+## 13. Process: Git
+
+- [ ] Git used throughout
+- [ ] Frequent commits
+- [ ] Clear, descriptive messages that tell the development story
+
+## 14. AI usage policy
+
+- [ ] Every AI-assisted commit has the co-author trailer after two empty lines
+- [ ] Commit body says how AI was used in that commit
+- [ ] README has a section titled exactly "My AI Usage"
+- [ ] "My AI Usage" lists which AI tools were used
+- [ ] "My AI Usage" explains how each was used
+- [ ] "My AI Usage" includes a reflection on how AI affected the workflow
+- [ ] Ready to discuss AI usage in the interview
+
+## 15. Deliverables
+
+- [ ] Public Git repository link, or a Git bundle
+- [ ] README: clear explanation of the project
+- [ ] README: detailed local setup and run instructions for the backend
+- [ ] README: detailed local setup and run instructions for the frontend
+- [ ] README: screenshots of the final app in action
+- [ ] README: the mandatory "My AI Usage" section
+- [ ] README: test report showing the results of the test suite
+- [ ] `prompts/` folder at repo root with AI chat history exactly as exported (.md, .json, .jsonl or .txt) or public share links
+- [ ] `prompts/` includes every session used on the assessment (including the planning chat)
+- [ ] `prompts/` not summarised, edited or converted; only credentials, personal info and local file paths redacted
+- [ ] If a tool cannot export, a complete pasted copy of each conversation, with the tool named
+- [ ] Live deployed app link (optional, brownie points)
+
+## 16. Extras they flagged as standing out
+
+- [ ] Live deployment
+- [ ] CI/CD pipeline (GitHub Actions: lint, type check, tests, coverage, build, deploy)
+- [ ] Clear folder structure
+- [ ] Well-organised, clean code
+- [ ] SOLID principles
+
+## 17. Submission rules
+
+- [ ] Fresh repository; first commit dated after the assessment was received
+- [ ] Not reused or adapted from an earlier Incubyte kata (Sweet Shop, Car Dealership, etc.)
+- [ ] No code copied from other repositories or developers
+- [ ] All work committed before submitting
+- [ ] If using a bundle: `git bundle create shail-patel.bundle --all`, then `git bundle verify shail-patel.bundle` says okay, then upload

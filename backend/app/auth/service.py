@@ -55,3 +55,6 @@ class AuthService:
         if user is None:
             raise InvalidTokenError
         return user
+
+    def ensure_admin(self, name: str, email: str, password: str) -> User:
+        raise NotImplementedError

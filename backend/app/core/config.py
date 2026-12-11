@@ -32,6 +32,18 @@ class Settings(BaseSettings):
         default=["http://localhost:5173"],
         description="Origins allowed to call the API from a browser.",
     )
+    admin_name: str = Field(
+        default="Administrator",
+        description="Display name of the admin created by scripts/seed_admin.py.",
+    )
+    admin_email: str | None = Field(
+        default=None,
+        description="Email of the admin created by scripts/seed_admin.py.",
+    )
+    admin_password: str | None = Field(
+        default=None,
+        description="Password of the admin created by scripts/seed_admin.py.",
+    )
 
 
 @lru_cache

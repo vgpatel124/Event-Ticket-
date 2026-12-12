@@ -275,6 +275,31 @@ Copy the template below to the bottom of the log for each new prompt.
   token-expiry test was flaky (1 second token, expiry rounded down to the
   second), so it now uses 2 seconds. 100 frontend tests passing.
 
+### 2026-12-12 - Phase 8: CI, Docker and deployment config
+- **Tool/Model:** Claude Code + Claude Opus 5.5
+- **Prompt:** No new prompt; continued under "do not ask for continue every
+  time finish it".
+- **Outcome:** GitHub Actions CI with backend (ruff, format, mypy, alembic
+  drift check, pytest with a 90% coverage gate), frontend (oxlint, Vitest
+  coverage, build) and a Docker job that builds the image and checks
+  `/api/health`. Production Dockerfile with a start script that migrates and
+  seeds the admin. `fly.toml` with a volume for SQLite, a deploy workflow that
+  waits for CI and skips without `FLY_API_TOKEN`, and `docs/DEPLOYMENT.md`
+  listing every secret. CI green on main. Docker was not running locally, so
+  the image is verified in CI instead; the start script was run locally.
+
+### 2026-12-12 - Phase 9: README, test report and final review
+- **Tool/Model:** Claude Code + Claude Opus 5.5
+- **Prompt:** No new prompt; same instruction as above.
+- **Outcome:** Screenshots captured from the running app (desktop, phone,
+  dark mode, admin), `docs/test-report.md`, and the README with features,
+  architecture, design decisions, setup, env vars, API and error tables, test
+  report, known limits and My AI Usage. The final review found the dialog
+  focus trap, booking tab arrow keys and route error page had no tests, so 8
+  tests were added (108 frontend tests, 96.95% coverage). REQUIREMENTS.md
+  ticked with proof; items only I can do (prompts export, deployment,
+  interview, repository history checks) left open.
+
 ### 2026-12-12 - Prompt log for this project
 - **Tool/Model:** Claude Code + Claude Opus 5.5
 - **Prompt:**

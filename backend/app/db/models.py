@@ -2,7 +2,7 @@ from datetime import datetime
 from enum import StrEnum
 
 from sqlalchemy import CheckConstraint, Enum, ForeignKey, String
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
 from app.db.types import UtcDateTime
@@ -75,6 +75,7 @@ class Booking(Base):
     )
     booked_at: Mapped[datetime] = mapped_column(UtcDateTime())
     cancelled_at: Mapped[datetime | None] = mapped_column(UtcDateTime())
+    event: Mapped[Event] = relationship(lazy="joined")
 
 
 __all__ = ["Base", "Booking", "Event", "User"]

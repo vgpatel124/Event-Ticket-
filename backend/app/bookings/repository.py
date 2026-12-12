@@ -1,5 +1,6 @@
 from typing import Protocol
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.db.models import Booking
@@ -21,4 +22,9 @@ class SqlAlchemyBookingRepository:
         return booking
 
     def find_by_user(self, user_id: int) -> list[Booking]:
-        raise NotImplementedError
+        query = (
+            select(Booking)
+            .where(Booking.user_id == user_id)
+            .order_by(Booking.booked_at.desc(), Booking.id.desc())
+        )
+        return list(self.session.scalars(query))

@@ -168,6 +168,15 @@ Copy the template below to the bottom of the log for each new prompt.
   busy_timeout on every connection, and one threaded test that passed 30 runs
   in a row. 179 tests passing.
 
+#### Follow-up - slice D: add seats and my bookings
+- **Prompt:**
+  > Continue
+  (slice D of the Phase 5 prompt in PLAN.md)
+- **Outcome:** Admin-only `POST /api/events/{id}/add-seats` adds seats with
+  one UPDATE (positive whole numbers only), and `GET /api/bookings/me` lists
+  the user's own bookings newest first with an event summary. 199 tests
+  passing.
+
 ### 2026-12-12 - Prompt log for this project
 - **Tool/Model:** Claude Code + Claude Opus 5.5
 - **Prompt:**

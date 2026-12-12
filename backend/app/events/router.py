@@ -6,7 +6,12 @@ from app.api.deps import get_event_service
 from app.api.error_handlers import ErrorResponse
 from app.auth.dependencies import get_current_user, require_admin
 from app.db.models import User
-from app.events.schemas import EventRequest, EventResponse, EventSearchQuery
+from app.events.schemas import (
+    AddSeatsRequest,
+    EventRequest,
+    EventResponse,
+    EventSearchQuery,
+)
 from app.events.service import EventService
 
 router = APIRouter(prefix="/events", tags=["events"])
@@ -124,3 +129,24 @@ def delete_event(
     admin: Annotated[User, Depends(require_admin)],
 ) -> None:
     service.archive_event(event_id)
+
+
+@router.post(
+    "/{event_id}/add-seats",
+    response_model=EventResponse,
+    summary="Add seats to an event (admin only)",
+    description="Increases seats_available by the given number in one UPDATE.",
+    responses={
+        status.HTTP_401_UNAUTHORIZED: {"model": ErrorResponse},
+        status.HTTP_403_FORBIDDEN: {"model": ErrorResponse},
+        status.HTTP_404_NOT_FOUND: {"model": ErrorResponse},
+        status.HTTP_422_UNPROCESSABLE_CONTENT: {"model": ErrorResponse},
+    },
+)
+def add_seats(
+    event_id: int,
+    request: AddSeatsRequest,
+    service: Annotated[EventService, Depends(get_event_service)],
+    admin: Annotated[User, Depends(require_admin)],
+) -> EventResponse:
+    return EventResponse.model_validate(service.add_seats(event_id, request.seats))

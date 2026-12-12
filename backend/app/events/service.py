@@ -4,9 +4,15 @@ from datetime import UTC, datetime
 from app.core.clock import Clock
 from app.db.models import Event
 from app.domain.enums import Category
-from app.domain.errors import DuplicateEventCodeError, EventNotFoundError
+from app.domain.errors import (
+    DuplicateEventCodeError,
+    EventNotFoundError,
+    InvalidSeatCountError,
+)
 from app.events.criteria import EventSearchCriteria
 from app.events.repository import EventRepository
+
+MINIMUM_SEATS_TO_ADD = 1
 
 
 @dataclass(frozen=True)
@@ -78,4 +84,9 @@ class EventService:
         return self.events.search(criteria, self.clock.now())
 
     def add_seats(self, event_id: int, seats: int) -> Event:
-        raise NotImplementedError
+        if seats < MINIMUM_SEATS_TO_ADD:
+            raise InvalidSeatCountError
+        event = self.get_event(event_id)
+        self.events.add_seats(event.id, seats)
+        event.updated_at = self.clock.now()
+        return self.events.save(event)

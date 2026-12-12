@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, status
 from app.api.deps import get_booking_service
 from app.api.error_handlers import ErrorResponse
 from app.auth.dependencies import get_current_user
-from app.bookings.schemas import BookingRequest, BookingResponse
+from app.bookings.schemas import BookingRequest, BookingResponse, MyBookingResponse
 from app.bookings.service import BookingService
 from app.db.models import User
 
@@ -34,3 +34,17 @@ def book_tickets(
 ) -> BookingResponse:
     booking = service.book_tickets(user_id=user.id, event_id=event_id, tickets=request.tickets)
     return BookingResponse.model_validate(booking)
+
+
+@router.get(
+    "/bookings/me",
+    response_model=list[MyBookingResponse],
+    summary="List my bookings",
+    description="Confirmed and cancelled bookings of the logged in user, newest first.",
+    responses={status.HTTP_401_UNAUTHORIZED: {"model": ErrorResponse}},
+)
+def list_my_bookings(
+    service: Annotated[BookingService, Depends(get_booking_service)],
+    user: Annotated[User, Depends(get_current_user)],
+) -> list[MyBookingResponse]:
+    return [MyBookingResponse.model_validate(booking) for booking in service.list_bookings(user.id)]

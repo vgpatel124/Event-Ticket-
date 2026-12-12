@@ -69,4 +69,4 @@ class BookingService:
         return event
 
     def list_bookings(self, user_id: int) -> list[Booking]:
-        raise NotImplementedError
+        return self.bookings.find_by_user(user_id)

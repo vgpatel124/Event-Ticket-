@@ -99,4 +99,11 @@ class SqlAlchemyEventRepository:
         return isinstance(result, CursorResult) and result.rowcount == 1
 
     def add_seats(self, event_id: int, seats: int) -> bool:
-        raise NotImplementedError
+        statement = (
+            update(Event)
+            .where(Event.id == event_id, Event.deleted_at.is_(None))
+            .values(seats_available=Event.seats_available + seats)
+            .execution_options(synchronize_session="fetch")
+        )
+        result = self.session.execute(statement)
+        return isinstance(result, CursorResult) and result.rowcount == 1

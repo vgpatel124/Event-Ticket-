@@ -6,6 +6,7 @@ from pydantic import (
     BaseModel,
     ConfigDict,
     Field,
+    StrictInt,
     StringConstraints,
     field_validator,
     model_validator,
@@ -100,3 +101,7 @@ class EventSearchQuery(BaseModel):
             min_price_cents=self.min_price,
             max_price_cents=self.max_price,
         )
+
+
+class AddSeatsRequest(BaseModel):
+    seats: StrictInt = Field(ge=1, description="Whole number of seats to add, at least 1.")

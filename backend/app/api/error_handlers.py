@@ -12,6 +12,7 @@ from app.domain.errors import (
     EventNotFoundError,
     InsufficientSeatsError,
     InvalidCredentialsError,
+    InvalidSeatCountError,
     InvalidTicketCountError,
     InvalidTokenError,
 )
@@ -29,6 +30,7 @@ ERROR_RESPONSES: dict[type[DomainError], tuple[int, str]] = {
     EventAlreadyStartedError: (status.HTTP_400_BAD_REQUEST, "EVENT_ALREADY_STARTED"),
     InvalidTicketCountError: (status.HTTP_422_UNPROCESSABLE_CONTENT, "INVALID_TICKET_COUNT"),
     InsufficientSeatsError: (status.HTTP_409_CONFLICT, "INSUFFICIENT_SEATS"),
+    InvalidSeatCountError: (status.HTTP_422_UNPROCESSABLE_CONTENT, "INVALID_SEAT_COUNT"),
 }
 
 ERROR_HEADERS: dict[type[DomainError], dict[str, str]] = {

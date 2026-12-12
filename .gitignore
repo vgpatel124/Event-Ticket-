@@ -49,3 +49,6 @@ pnpm-debug.log*
 .commit-msg.txt
 
 .claude/
+
+.vercel
+.env*.local

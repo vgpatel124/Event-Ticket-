@@ -11,3 +11,5 @@ htmlcov
 __pycache__
 Dockerfile
 .dockerignore
+.env.local
+.vercel

@@ -125,17 +125,17 @@ Format: `- [x] requirement | proof: tests/integration/test_bookings.py::test_rej
 - [x] Dashboard or homepage showing all upcoming events | proof: frontend/src/features/events/EventsPage.tsx, frontend/src/features/events/EventsPage.test.tsx
 - [x] Search events | proof: frontend/src/features/events/SearchPanel.tsx, EventsPage.test.tsx 'puts submitted filters in the URL and searches with prices in cents'
 - [x] Filter events | proof: frontend/src/features/events/filters.ts, filters.test.ts, EventsPage.test.tsx 'filters by category straight away'
-- [ ] "Book" button on each event
-- [ ] User chooses how many tickets to book
-- [ ] Book button disabled when the event is sold out
-- [ ] Book button disabled when the event has already started
-- [ ] "My Bookings" page listing the logged-in user's bookings
-- [ ] "Cancel" button on bookings that can still be cancelled (and only those)
+- [x] "Book" button on each event | proof: frontend/src/features/events/BookAction.tsx, BookingDialog.test.tsx 'opens a dialog with one ticket'
+- [x] User chooses how many tickets to book | proof: frontend/src/features/bookings/QuantityStepper.tsx, BookingDialog.test.tsx 'keeps the stepper between 1 and the seats available'
+- [x] Book button disabled when the event is sold out | proof: BookingDialog.test.tsx 'disables booking with a visible reason when sold out or started'
+- [x] Book button disabled when the event has already started | proof: BookingDialog.test.tsx 'disables booking with a visible reason when sold out or started'
+- [x] "My Bookings" page listing the logged-in user's bookings | proof: frontend/src/features/bookings/MyBookingsPage.tsx, MyBookingsPage.test.tsx
+- [x] "Cancel" button on bookings that can still be cancelled (and only those) | proof: MyBookingsPage.test.tsx 'splits bookings into upcoming, past and cancelled tabs'
 - [ ] Admin UI: add event
 - [ ] Admin UI: update event
 - [ ] Admin UI: delete event
 - [ ] Admin UI: add seats
-- [ ] Book and Cancel buttons disabled while the request is in flight (no duplicate submits), with tests
+- [x] Book and Cancel buttons disabled while the request is in flight (no duplicate submits), with tests | proof: BookingDialog.test.tsx and MyBookingsPage.test.tsx 'sends one ... request for a double click'
 
 ## 9. Frontend: routing and session (added requirement)
 

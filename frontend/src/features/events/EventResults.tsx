@@ -4,17 +4,14 @@ import type { EventItem } from '../../api/types'
 import { Button } from '../../components/ui/Button'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { ErrorState } from '../../components/ui/ErrorState'
-import { EventCard } from './EventCard'
+import { EventGrid } from './EventGrid'
 import { EventGridSkeleton } from './EventGridSkeleton'
+import { plural } from './format'
 
 type EventResultsProps = {
   query: UseQueryResult<EventItem[]>
   isFiltered: boolean
   onClear: () => void
-}
-
-function countLabel(count: number): string {
-  return `${count} event${count === 1 ? '' : 's'}`
 }
 
 export function EventResults({ query, isFiltered, onClear }: EventResultsProps) {
@@ -38,13 +35,9 @@ export function EventResults({ query, isFiltered, onClear }: EventResultsProps) 
   return (
     <div className={`flex flex-col gap-4 transition-opacity ${query.isPlaceholderData ? 'opacity-60' : ''}`}>
       <p aria-live="polite" className="text-sm font-medium text-ink-500 dark:text-ink-400">
-        {countLabel(query.data.length)}
+        {plural(query.data.length, 'event')}
       </p>
-      <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-        {query.data.map((event) => (
-          <EventCard key={event.id} event={event} />
-        ))}
-      </div>
+      <EventGrid events={query.data} />
     </div>
   )
 }

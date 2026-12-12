@@ -236,6 +236,18 @@ Copy the template below to the bottom of the log for each new prompt.
   The backend has no total-seat field, so the seat bar shows seats left on
   a fixed scale. 23 tests red first, then green; 59 frontend tests passing.
 
+#### Follow-up - slice F4
+- **Prompt:**
+  > Continue with F4
+- **Outcome:** Booking dialog (quantity stepper limited to the seats left,
+  inline validation, live total, "You're going!" confirmation with a link to
+  My Bookings, seats refreshed on screen) and the My Bookings page (Upcoming,
+  Past and Cancelled tabs, cancel only on upcoming confirmed bookings, with a
+  confirm dialog). Book and Cancel ignore a second click while the request
+  is in flight. The sold-out seats text became "No seats left" so the
+  disabled button carries the "Sold out" reason. 16 tests red first, then
+  green; 78 frontend tests passing.
+
 ### 2026-12-12 - Prompt log for this project
 - **Tool/Model:** Claude Code + Claude Opus 5.5
 - **Prompt:**

@@ -4,7 +4,7 @@ const PERCENT = 100
 
 function seatsText(seats: number): string {
   if (seats === 0) {
-    return 'Sold out'
+    return 'No seats left'
   }
   if (seats <= LOW_SEATS) {
     return `Only ${seats} left`

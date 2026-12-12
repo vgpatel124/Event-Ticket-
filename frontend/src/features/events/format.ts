@@ -37,7 +37,7 @@ export function formatDate(iso: string): string {
   return dateFormat.format(new Date(iso))
 }
 
-function plural(count: number, unit: string): string {
+export function plural(count: number, unit: string): string {
   return `${count} ${unit}${count === 1 ? '' : 's'}`
 }
 

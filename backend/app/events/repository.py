@@ -24,10 +24,15 @@ class SqlAlchemyEventRepository:
         self.session = session
 
     def find_by_id(self, event_id: int) -> Event | None:
-        return self.session.get(Event, event_id)
+        query = select(Event).where(Event.id == event_id, Event.deleted_at.is_(None))
+        return self.session.scalars(query).one_or_none()
 
     def find_upcoming(self, now: datetime) -> list[Event]:
-        query = select(Event).where(Event.starts_at > now).order_by(Event.starts_at, Event.id)
+        query = (
+            select(Event)
+            .where(Event.starts_at > now, Event.deleted_at.is_(None))
+            .order_by(Event.starts_at, Event.id)
+        )
         return list(self.session.scalars(query))
 
     def find_by_code(self, code: str) -> Event | None:

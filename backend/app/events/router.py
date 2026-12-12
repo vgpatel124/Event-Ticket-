@@ -86,3 +86,22 @@ def update_event(
 ) -> EventResponse:
     event = service.update_event(event_id, request.to_details())
     return EventResponse.model_validate(event)
+
+
+@router.delete(
+    "/{event_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Delete an event (admin only)",
+    description="Soft delete: the event is archived and hidden, its booking history is kept.",
+    responses={
+        status.HTTP_401_UNAUTHORIZED: {"model": ErrorResponse},
+        status.HTTP_403_FORBIDDEN: {"model": ErrorResponse},
+        status.HTTP_404_NOT_FOUND: {"model": ErrorResponse},
+    },
+)
+def delete_event(
+    event_id: int,
+    service: Annotated[EventService, Depends(get_event_service)],
+    admin: Annotated[User, Depends(require_admin)],
+) -> None:
+    service.archive_event(event_id)

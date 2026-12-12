@@ -1,6 +1,7 @@
 from datetime import datetime
 
 from app.db.models import Event, User
+from app.events.criteria import EventSearchCriteria
 
 
 class InMemoryUserRepository:
@@ -19,6 +20,18 @@ class InMemoryUserRepository:
         return user
 
 
+def contains_text(value: str, term: str | None) -> bool:
+    return not term or term.lower() in value.lower()
+
+
+def matches(event: Event, criteria: EventSearchCriteria) -> bool:
+    return (
+        contains_text(event.name, criteria.name)
+        and contains_text(event.venue, criteria.venue)
+        and (criteria.category is None or event.category == criteria.category)
+    )
+
+
 class InMemoryEventRepository:
     def __init__(self) -> None:
         self.events: list[Event] = []
@@ -34,6 +47,9 @@ class InMemoryEventRepository:
             event for event in self.events if event.starts_at > now and event.deleted_at is None
         ]
         return sorted(upcoming, key=lambda event: event.starts_at)
+
+    def search(self, criteria: EventSearchCriteria, now: datetime) -> list[Event]:
+        return [event for event in self.find_upcoming(now) if matches(event, criteria)]
 
     def find_by_code(self, code: str) -> Event | None:
         return next((event for event in self.events if event.code == code), None)

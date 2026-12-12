@@ -5,12 +5,15 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.db.models import Event
+from app.events.criteria import EventSearchCriteria
 
 
 class EventRepository(Protocol):
     def find_by_id(self, event_id: int) -> Event | None: ...
 
     def find_upcoming(self, now: datetime) -> list[Event]: ...
+
+    def search(self, criteria: EventSearchCriteria, now: datetime) -> list[Event]: ...
 
     def find_by_code(self, code: str) -> Event | None: ...
 
@@ -46,3 +49,6 @@ class SqlAlchemyEventRepository:
     def save(self, event: Event) -> Event:
         self.session.commit()
         return event
+
+    def search(self, criteria: EventSearchCriteria, now: datetime) -> list[Event]:
+        raise NotImplementedError

@@ -5,6 +5,7 @@ from app.core.clock import Clock
 from app.db.models import Event
 from app.domain.enums import Category
 from app.domain.errors import DuplicateEventCodeError, EventNotFoundError
+from app.events.criteria import EventSearchCriteria
 from app.events.repository import EventRepository
 
 
@@ -72,3 +73,6 @@ class EventService:
         event.deleted_at = now
         event.updated_at = now
         self.events.save(event)
+
+    def search(self, criteria: EventSearchCriteria) -> list[Event]:
+        raise NotImplementedError

@@ -24,11 +24,25 @@ def contains_text(value: str, term: str | None) -> bool:
     return not term or term.lower() in value.lower()
 
 
+def in_date_window(starts_at: datetime, criteria: EventSearchCriteria) -> bool:
+    earliest = criteria.starts_from()
+    cutoff = criteria.starts_before()
+    return (earliest is None or starts_at >= earliest) and (cutoff is None or starts_at < cutoff)
+
+
+def in_price_range(price_cents: int, criteria: EventSearchCriteria) -> bool:
+    lowest = criteria.min_price_cents
+    highest = criteria.max_price_cents
+    return (lowest is None or price_cents >= lowest) and (highest is None or price_cents <= highest)
+
+
 def matches(event: Event, criteria: EventSearchCriteria) -> bool:
     return (
         contains_text(event.name, criteria.name)
         and contains_text(event.venue, criteria.venue)
         and (criteria.category is None or event.category == criteria.category)
+        and in_date_window(event.starts_at, criteria)
+        and in_price_range(event.ticket_price_cents, criteria)
     )
 
 

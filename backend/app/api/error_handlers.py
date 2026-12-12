@@ -5,16 +5,20 @@ from pydantic import BaseModel, Field
 
 from app.domain.errors import (
     AdminRequiredError,
+    BookingAlreadyCancelledError,
+    BookingNotFoundError,
     DomainError,
     DuplicateEventCodeError,
     EmailAlreadyRegisteredError,
     EventAlreadyStartedError,
+    EventHasBookingsError,
     EventNotFoundError,
     InsufficientSeatsError,
     InvalidCredentialsError,
     InvalidSeatCountError,
     InvalidTicketCountError,
     InvalidTokenError,
+    NotBookingOwnerError,
 )
 
 VALIDATION_ERROR = "VALIDATION_ERROR"
@@ -31,6 +35,10 @@ ERROR_RESPONSES: dict[type[DomainError], tuple[int, str]] = {
     InvalidTicketCountError: (status.HTTP_422_UNPROCESSABLE_CONTENT, "INVALID_TICKET_COUNT"),
     InsufficientSeatsError: (status.HTTP_409_CONFLICT, "INSUFFICIENT_SEATS"),
     InvalidSeatCountError: (status.HTTP_422_UNPROCESSABLE_CONTENT, "INVALID_SEAT_COUNT"),
+    BookingNotFoundError: (status.HTTP_404_NOT_FOUND, "BOOKING_NOT_FOUND"),
+    NotBookingOwnerError: (status.HTTP_403_FORBIDDEN, "NOT_BOOKING_OWNER"),
+    BookingAlreadyCancelledError: (status.HTTP_409_CONFLICT, "BOOKING_ALREADY_CANCELLED"),
+    EventHasBookingsError: (status.HTTP_409_CONFLICT, "EVENT_HAS_BOOKINGS"),
 }
 
 ERROR_HEADERS: dict[type[DomainError], dict[str, str]] = {

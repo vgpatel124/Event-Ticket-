@@ -6,6 +6,7 @@ from app.db.models import Event
 from app.domain.enums import Category
 from app.domain.errors import (
     DuplicateEventCodeError,
+    EventHasBookingsError,
     EventNotFoundError,
     InvalidSeatCountError,
 )
@@ -75,6 +76,8 @@ class EventService:
 
     def archive_event(self, event_id: int) -> None:
         event = self.get_event(event_id)
+        if self.events.has_confirmed_bookings(event.id):
+            raise EventHasBookingsError
         now = self.clock.now()
         event.deleted_at = now
         event.updated_at = now

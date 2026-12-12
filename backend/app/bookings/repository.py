@@ -1,10 +1,11 @@
 from datetime import datetime
 from typing import Protocol
 
-from sqlalchemy import select
+from sqlalchemy import CursorResult, select, update
 from sqlalchemy.orm import Session
 
 from app.db.models import Booking
+from app.domain.enums import BookingStatus
 
 
 class BookingRepository(Protocol):
@@ -35,7 +36,14 @@ class SqlAlchemyBookingRepository:
         return list(self.session.scalars(query))
 
     def find_by_id(self, booking_id: int) -> Booking | None:
-        raise NotImplementedError
+        return self.session.get(Booking, booking_id)
 
     def cancel(self, booking_id: int, cancelled_at: datetime) -> bool:
-        raise NotImplementedError
+        statement = (
+            update(Booking)
+            .where(Booking.id == booking_id, Booking.status == BookingStatus.CONFIRMED)
+            .values(status=BookingStatus.CANCELLED, cancelled_at=cancelled_at)
+            .execution_options(synchronize_session="fetch")
+        )
+        result = self.session.execute(statement)
+        return isinstance(result, CursorResult) and result.rowcount == 1

@@ -8,7 +8,13 @@ from app.bookings.repository import SqlAlchemyBookingRepository
 from app.core.clock import FixedClock
 from app.domain.errors import BookingAlreadyCancelledError
 from tests.conftest import TEST_NOW
-from tests.integration.auth_helpers import PASSWORD, admin_headers, bearer, user_headers
+from tests.integration.auth_helpers import (
+    PASSWORD,
+    USER_EMAIL,
+    admin_headers,
+    bearer,
+    user_headers,
+)
 from tests.integration.booking_helpers import EVENTS_URL, book_url, create_event, seats_left
 from tests.integration.booking_world import (
     build_service,
@@ -36,13 +42,13 @@ def test_owner_cancels_and_seats_return(
     event_id = create_event(client, admin, seats_available=10)
     headers = user_headers(client)
     booking_id = book(client, headers, event_id, 4)
-    clock.moment = TEST_NOW + timedelta(hours=1)
+    clock.moment = TEST_NOW + timedelta(minutes=30)
 
     response = client.post(cancel_url(booking_id), headers=headers)
 
     assert response.status_code == 200
     assert response.json()["status"] == "cancelled"
-    assert response.json()["cancelled_at"] == "2026-01-15T13:00:00Z"
+    assert response.json()["cancelled_at"] == "2026-01-15T12:30:00Z"
     assert seats_left(client, admin, event_id) == 10
 
 
@@ -71,11 +77,11 @@ def test_cancelling_after_the_event_started_returns_400(
     booking_id = book(client, headers, event_id, 4)
     clock.moment = TEST_NOW + timedelta(days=6)
 
-    response = client.post(cancel_url(booking_id), headers=headers)
+    response = client.post(cancel_url(booking_id), headers=bearer(client, USER_EMAIL))
 
     assert response.status_code == 400
     assert response.json()["error"] == "EVENT_ALREADY_STARTED"
-    assert seats_left(client, admin, event_id) == 6
+    assert seats_left(client, bearer(client, USER_EMAIL), event_id) == 6
 
 
 def test_cancelling_twice_returns_409_and_seats_come_back_once(

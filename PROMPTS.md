@@ -144,7 +144,7 @@ Copy the template below to the bottom of the log for each new prompt.
   Slice C's edge-case tests already passed on the earlier code, so it got a
   single `test:` commit. 139 tests passing.
 
-### 2026-12-12 - Phase 5: bookings (TDD, in progress)
+### 2026-12-12 - Phase 5: bookings (TDD)
 - **Tool/Model:** Claude Code + Claude Opus 5.5
 - **Prompt:**
   > Start Phase 5
@@ -176,6 +176,18 @@ Copy the template below to the bottom of the log for each new prompt.
   one UPDATE (positive whole numbers only), and `GET /api/bookings/me` lists
   the user's own bookings newest first with an event summary. 199 tests
   passing.
+
+#### Follow-up - slice E: cancellation and the delete rule
+- **Prompt:**
+  > Continue
+  (slice E of the Phase 5 prompt in PLAN.md)
+- **Outcome:** Owner-only cancellation before the event starts, with the
+  status flipped by a conditional UPDATE and seats returned in the same
+  transaction; a second cancel returns 409 and seats come back once, also
+  from a stale read. Deleting an event with confirmed bookings returns 409.
+  Two of the new cancel tests first failed with 401 because they moved the
+  test clock past the 60 minute token expiry; the tests were corrected in
+  the green commit. 216 tests passing, 33 more REQUIREMENTS.md items ticked.
 
 ### 2026-12-12 - Prompt log for this project
 - **Tool/Model:** Claude Code + Claude Opus 5.5

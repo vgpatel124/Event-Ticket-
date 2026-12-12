@@ -34,11 +34,11 @@ Format: `- [x] requirement | proof: tests/integration/test_bookings.py::test_rej
 
 ## 4. Bookings endpoints (all protected)
 
-- [ ] `POST /api/events/:id/book` books tickets with body `{ "tickets": n }`
-- [ ] Seats available decrease by the number of tickets booked
-- [ ] `POST /api/events/:id/add-seats` with body `{ "seats": n }`, admin only
-- [ ] `GET /api/bookings/me` returns the logged-in user's bookings
-- [ ] `POST /api/bookings/:id/cancel` cancels a booking, only by the user who made it
+- [x] `POST /api/events/:id/book` books tickets with body `{ "tickets": n }` | proof: tests/integration/test_bookings_create.py::test_booking_returns_201_with_the_booking_record
+- [x] Seats available decrease by the number of tickets booked | proof: tests/integration/test_bookings_create.py::test_booking_decreases_seats_available
+- [x] `POST /api/events/:id/add-seats` with body `{ "seats": n }`, admin only | proof: tests/integration/test_events_add_seats.py::test_admin_adds_seats, ::test_normal_user_cannot_add_seats
+- [x] `GET /api/bookings/me` returns the logged-in user's bookings | proof: tests/integration/test_bookings_mine.py::test_my_bookings_lists_only_my_bookings_newest_first, ::test_my_bookings_include_an_event_summary
+- [x] `POST /api/bookings/:id/cancel` cancels a booking, only by the user who made it | proof: tests/integration/test_bookings_cancel.py::test_owner_cancels_and_seats_return, ::test_another_user_gets_403_and_seats_stay
 
 ## 5. Event data model
 
@@ -59,44 +59,44 @@ Format: `- [x] requirement | proof: tests/integration/test_bookings.py::test_rej
 - [x] Updating an event to an existing code is rejected with a clear error | proof: tests/integration/test_events_update.py::test_update_to_a_code_used_by_another_event_returns_409
 
 ### Ticket count
-- [ ] Tickets must be a whole number (decimals rejected)
-- [ ] Tickets must be at least 1 (0 and negatives rejected)
-- [ ] Tickets must not exceed seats available
-- [ ] Invalid requests are rejected with a clear error
-- [ ] Seats available do not change when a request is invalid
+- [x] Tickets must be a whole number (decimals rejected) | proof: tests/integration/test_bookings_rejections.py::test_invalid_ticket_counts_return_422_and_keep_seats (2.5, "2", "abc")
+- [x] Tickets must be at least 1 (0 and negatives rejected) | proof: tests/integration/test_bookings_rejections.py::test_invalid_ticket_counts_return_422_and_keep_seats (0, -1), tests/unit/test_booking_service_rejections.py::test_rejects_fewer_than_one_ticket
+- [x] Tickets must not exceed seats available | proof: tests/integration/test_bookings_rejections.py::test_more_tickets_than_seats_returns_409_and_keeps_seats
+- [x] Invalid requests are rejected with a clear error | proof: tests/integration/test_bookings_rejections.py (422 VALIDATION_ERROR naming tickets, 409 INSUFFICIENT_SEATS, sold out message)
+- [x] Seats available do not change when a request is invalid | proof: tests/integration/test_bookings_rejections.py::test_invalid_ticket_counts_return_422_and_keep_seats, ::test_more_tickets_than_seats_returns_409_and_keeps_seats
 
 ### No past events
-- [ ] An event whose date and time have passed cannot be booked
+- [x] An event whose date and time have passed cannot be booked | proof: tests/integration/test_bookings_atomic.py::test_started_event_returns_400_and_keeps_seats, ::test_event_starting_right_now_cannot_be_booked
 
 ### Booking record
-- [ ] Stores the user
-- [ ] Stores the event
-- [ ] Stores the number of tickets
-- [ ] Stores the total price = ticket price at time of booking x tickets
-- [ ] Stores the date and time of booking
-- [ ] Stores a status: confirmed or cancelled
+- [x] Stores the user | proof: tests/integration/test_bookings_create.py::test_booking_is_stored_for_the_logged_in_user
+- [x] Stores the event | proof: tests/integration/test_bookings_create.py::test_booking_is_stored_for_the_logged_in_user
+- [x] Stores the number of tickets | proof: tests/integration/test_bookings_create.py::test_booking_is_stored_for_the_logged_in_user
+- [x] Stores the total price = ticket price at time of booking x tickets | proof: tests/integration/test_bookings_create.py::test_booking_returns_201_with_the_booking_record, ::test_price_change_after_booking_keeps_the_stored_total
+- [x] Stores the date and time of booking | proof: tests/integration/test_bookings_create.py::test_booking_returns_201_with_the_booking_record (booked_at)
+- [x] Stores a status: confirmed or cancelled | proof: tests/integration/test_bookings_create.py::test_booking_returns_201_with_the_booking_record, tests/integration/test_bookings_cancel.py::test_owner_cancels_and_seats_return
 
 ### Cancellation
-- [ ] Only the user who made the booking can cancel it
-- [ ] Only before the event starts
-- [ ] Cancelling marks the booking as cancelled
-- [ ] Cancelling returns its tickets to seats available
-- [ ] A booking cannot be cancelled twice
+- [x] Only the user who made the booking can cancel it | proof: tests/integration/test_bookings_cancel.py::test_another_user_gets_403_and_seats_stay
+- [x] Only before the event starts | proof: tests/integration/test_bookings_cancel.py::test_cancelling_after_the_event_started_returns_400
+- [x] Cancelling marks the booking as cancelled | proof: tests/integration/test_bookings_cancel.py::test_owner_cancels_and_seats_return
+- [x] Cancelling returns its tickets to seats available | proof: tests/integration/test_bookings_cancel.py::test_owner_cancels_and_seats_return
+- [x] A booking cannot be cancelled twice | proof: tests/integration/test_bookings_cancel.py::test_cancelling_twice_returns_409_and_seats_come_back_once
 
 ### Consistency and integrity (added requirement)
-- [ ] Booking decrements seats with a conditional UPDATE and rowcount check, in the same transaction as the booking insert
-- [ ] A failure after the seat decrement rolls back: seats and bookings both unchanged (rollback test)
-- [ ] Deterministic concurrency test: a booking based on a stale read is rejected by the conditional UPDATE and seats never go negative
-- [ ] At most one threaded concurrency test, with separate sessions and SQLite `busy_timeout`, and it is not flaky
-- [ ] Cancellation flips status with `UPDATE ... WHERE id = ? AND status = 'confirmed'`, checks rowcount and restores seats only if 1 row changed, in one transaction
-- [ ] Cancelling the same booking twice restores seats only once
-- [ ] CHECK constraints enforced by the database: `seats_available >= 0`, `ticket_price_cents >= 0`, `tickets >= 1`, `total_price_cents >= 0`
-- [ ] Foreign keys enforced by the database (bookings to users and events)
-- [ ] Indexes on `bookings.user_id` and `bookings.event_id`
+- [x] Booking decrements seats with a conditional UPDATE and rowcount check, in the same transaction as the booking insert | proof: backend/app/events/repository.py::take_seats, backend/app/bookings/service.py::book_tickets, tests/unit/test_booking_service_atomic.py::test_rolls_back_when_the_conditional_seat_update_changes_no_row
+- [x] A failure after the seat decrement rolls back: seats and bookings both unchanged (rollback test) | proof: tests/integration/test_bookings_atomic.py::test_failure_after_taking_seats_rolls_back_seats_and_booking
+- [x] Deterministic concurrency test: a booking based on a stale read is rejected by the conditional UPDATE and seats never go negative | proof: tests/integration/test_bookings_atomic.py::test_booking_from_a_stale_read_is_rejected_and_seats_never_go_negative
+- [x] At most one threaded concurrency test, with separate sessions and SQLite `busy_timeout`, and it is not flaky | proof: tests/integration/test_bookings_atomic.py::test_concurrent_bookings_never_oversell (passed 30 runs in a row), ::test_every_connection_waits_for_locks_with_busy_timeout
+- [x] Cancellation flips status with `UPDATE ... WHERE id = ? AND status = 'confirmed'`, checks rowcount and restores seats only if 1 row changed, in one transaction | proof: backend/app/bookings/repository.py::cancel, backend/app/bookings/service.py::cancel_booking, tests/unit/test_booking_service_cancel.py::test_rolls_back_when_the_status_update_changes_no_row
+- [x] Cancelling the same booking twice restores seats only once | proof: tests/integration/test_bookings_cancel.py::test_cancelling_twice_returns_409_and_seats_come_back_once, ::test_cancel_from_a_stale_read_returns_the_seats_only_once
+- [x] CHECK constraints enforced by the database: `seats_available >= 0`, `ticket_price_cents >= 0`, `tickets >= 1`, `total_price_cents >= 0` | proof: tests/integration/test_event_constraints.py, tests/integration/test_booking_constraints.py
+- [x] Foreign keys enforced by the database (bookings to users and events) | proof: tests/integration/test_booking_constraints.py::test_database_rejects_an_unknown_user, ::test_database_rejects_an_unknown_event
+- [x] Indexes on `bookings.user_id` and `bookings.event_id` | proof: backend/alembic/versions/0003_create_bookings_table.py (ix_bookings_user_id, ix_bookings_event_id)
 
 ### Event deletion (added requirement)
-- [ ] Deleting an event with confirmed bookings returns 409 with a clear message
-- [ ] Otherwise the event is soft-deleted (`deleted_at`) and its booking history is kept
+- [x] Deleting an event with confirmed bookings returns 409 with a clear message | proof: tests/integration/test_bookings_cancel.py::test_deleting_an_event_with_confirmed_bookings_returns_409
+- [x] Otherwise the event is soft-deleted (`deleted_at`) and its booking history is kept | proof: tests/integration/test_bookings_cancel.py::test_event_with_only_cancelled_bookings_is_archived_and_history_kept, tests/integration/test_events_delete.py::test_admin_deletes_an_event_with_204_and_the_row_is_kept
 - [x] Archived events are hidden from list, search and get-by-id | proof: tests/integration/test_events_delete.py::test_deleted_event_is_hidden_from_list_get_and_update, tests/integration/test_events_search_edges.py::test_archived_events_never_appear
 - [ ] Deletion rule documented in README
 

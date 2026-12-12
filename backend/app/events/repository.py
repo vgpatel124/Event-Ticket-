@@ -1,10 +1,11 @@
 from datetime import datetime
 from typing import Protocol
 
-from sqlalchemy import CursorResult, Select, select, update
+from sqlalchemy import CursorResult, Select, exists, select, update
 from sqlalchemy.orm import Session
 
-from app.db.models import Event
+from app.db.models import Booking, Event
+from app.domain.enums import BookingStatus
 from app.events.criteria import EventSearchCriteria
 
 EventQuery = Select[Event]
@@ -111,4 +112,7 @@ class SqlAlchemyEventRepository:
         return isinstance(result, CursorResult) and result.rowcount == 1
 
     def has_confirmed_bookings(self, event_id: int) -> bool:
-        raise NotImplementedError
+        query = select(
+            exists().where(Booking.event_id == event_id, Booking.status == BookingStatus.CONFIRMED)
+        )
+        return bool(self.session.scalar(query))

@@ -116,11 +116,15 @@ def update_event(
     "/{event_id}",
     status_code=status.HTTP_204_NO_CONTENT,
     summary="Delete an event (admin only)",
-    description="Soft delete: the event is archived and hidden, its booking history is kept.",
+    description=(
+        "Soft delete: the event is archived and hidden, its booking history is kept. "
+        "Rejected with 409 while the event has confirmed bookings."
+    ),
     responses={
         status.HTTP_401_UNAUTHORIZED: {"model": ErrorResponse},
         status.HTTP_403_FORBIDDEN: {"model": ErrorResponse},
         status.HTTP_404_NOT_FOUND: {"model": ErrorResponse},
+        status.HTTP_409_CONFLICT: {"model": ErrorResponse, "description": "Has bookings"},
     },
 )
 def delete_event(

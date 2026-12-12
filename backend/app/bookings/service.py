@@ -4,10 +4,13 @@ from app.core.transaction import Transaction
 from app.db.models import Booking, Event
 from app.domain.enums import BookingStatus
 from app.domain.errors import (
+    BookingAlreadyCancelledError,
+    BookingNotFoundError,
     EventAlreadyStartedError,
     EventNotFoundError,
     InsufficientSeatsError,
     InvalidTicketCountError,
+    NotBookingOwnerError,
 )
 from app.events.repository import EventRepository
 
@@ -47,6 +50,7 @@ class BookingService:
             Booking(
                 user_id=user_id,
                 event_id=event.id,
+                event=event,
                 tickets=tickets,
                 unit_price_cents=event.ticket_price_cents,
                 total_price_cents=event.ticket_price_cents * tickets,
@@ -72,4 +76,28 @@ class BookingService:
         return self.bookings.find_by_user(user_id)
 
     def cancel_booking(self, user_id: int, booking_id: int) -> Booking:
-        raise NotImplementedError
+        booking = self.find_cancellable_booking(user_id, booking_id)
+        try:
+            self.release(booking)
+        except Exception:
+            self.transaction.rollback()
+            raise
+        self.transaction.commit()
+        return booking
+
+    def find_cancellable_booking(self, user_id: int, booking_id: int) -> Booking:
+        booking = self.bookings.find_by_id(booking_id)
+        if booking is None:
+            raise BookingNotFoundError
+        if booking.user_id != user_id:
+            raise NotBookingOwnerError
+        if booking.event.starts_at <= self.clock.now():
+            raise EventAlreadyStartedError
+        if booking.status == BookingStatus.CANCELLED:
+            raise BookingAlreadyCancelledError
+        return booking
+
+    def release(self, booking: Booking) -> None:
+        if not self.bookings.cancel(booking.id, self.clock.now()):
+            raise BookingAlreadyCancelledError
+        self.events.add_seats(booking.event_id, booking.tickets)

@@ -48,3 +48,25 @@ def list_my_bookings(
     user: Annotated[User, Depends(get_current_user)],
 ) -> list[MyBookingResponse]:
     return [MyBookingResponse.model_validate(booking) for booking in service.list_bookings(user.id)]
+
+
+@router.post(
+    "/bookings/{booking_id}/cancel",
+    response_model=BookingResponse,
+    summary="Cancel my booking",
+    description="Only the owner, only before the event starts. Seats go back to the event.",
+    responses={
+        status.HTTP_400_BAD_REQUEST: {"model": ErrorResponse, "description": "Event started"},
+        status.HTTP_401_UNAUTHORIZED: {"model": ErrorResponse},
+        status.HTTP_403_FORBIDDEN: {"model": ErrorResponse, "description": "Not the owner"},
+        status.HTTP_404_NOT_FOUND: {"model": ErrorResponse},
+        status.HTTP_409_CONFLICT: {"model": ErrorResponse, "description": "Already cancelled"},
+    },
+)
+def cancel_booking(
+    booking_id: int,
+    service: Annotated[BookingService, Depends(get_booking_service)],
+    user: Annotated[User, Depends(get_current_user)],
+) -> BookingResponse:
+    booking = service.cancel_booking(user_id=user.id, booking_id=booking_id)
+    return BookingResponse.model_validate(booking)

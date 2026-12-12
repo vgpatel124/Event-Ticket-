@@ -41,7 +41,7 @@ export function BookingCard({ booking, onCancel }: BookingCardProps) {
         </p>
       </div>
       <div className="flex items-end justify-between gap-6 border-t-2 border-dashed border-ink-200 pt-4 sm:flex-col sm:items-end sm:border-t-0 sm:border-l-2 sm:pt-0 sm:pl-6 dark:border-ink-700">
-        <dl className="text-right">
+        <dl className="text-left sm:text-right">
           <dt className="sr-only">Tickets</dt>
           <dd className="text-sm text-ink-500 dark:text-ink-400">{plural(booking.tickets, 'ticket')}</dd>
           <dt className="text-xs text-ink-500 dark:text-ink-400">Total paid</dt>

@@ -1,15 +1,17 @@
 # Test report
 
-Generated on 12 December 2026 from commit `6260127` on `main`. The same commands run in CI on every push and pull request (`.github/workflows/ci.yml`), and CI fails if backend coverage drops below 90%.
+Generated on 12 December 2026 from commit `857671e` on `main`. The same commands run in CI on every push and pull request (`.github/workflows/ci.yml`), and CI fails if backend coverage drops below 90%.
 
 ## Summary
 
 | Suite | Tests | Result | Coverage |
 |---|---|---|---|
-| Backend unit (services with in-memory fakes and a fake clock) | 85 | all passed | |
-| Backend integration (HTTP via TestClient, temp SQLite file per test) | 148 | all passed | |
-| **Backend total** | **233** | **all passed** | **99% statements and branches** |
+| Backend unit (services with in-memory fakes and a fake clock) | 89 | all passed | |
+| Backend integration (HTTP via TestClient, temp SQLite file or Postgres database per test) | 148 | all passed | |
+| **Backend total** | **237** | **all passed** | **99% statements and branches** |
 | **Frontend** (Vitest, React Testing Library, MSW) | **108** | **all passed** | **96.95% statements, 93.46% branches** |
+
+The backend suite also runs on PostgreSQL (`TEST_DATABASE_URL=postgresql://... uv run pytest`, and the `Backend on PostgreSQL` CI job): 235 passed, 2 skipped. The skipped tests check SQLite-only settings (`PRAGMA foreign_keys`, `busy_timeout`) that PostgreSQL does not need.
 
 ## Backend
 
@@ -19,7 +21,7 @@ uv run pytest --cov=app --cov=scripts --cov-report=term-missing
 ```
 
 ```
-233 passed, 1 warning in 9.25s
+237 passed, 1 warning in 9.13s
 
 Name                         Stmts   Miss Branch BrPart  Cover   Missing
 ------------------------------------------------------------------------
@@ -35,18 +37,18 @@ app/bookings/router.py          20      0      0      0   100%
 app/bookings/schemas.py         25      0      0      0   100%
 app/bookings/service.py         67      0     22      0   100%
 app/core/clock.py               11      0      0      0   100%
-app/core/config.py              17      1      0      0    94%   51
+app/core/config.py              28      1      4      0    97%   65
 app/core/security.py            16      0      2      0   100%
 app/core/tokens.py              37      0      2      0   100%
 app/core/transaction.py          2      0      0      0   100%
 app/db/base.py                   3      0      0      0   100%
 app/db/models.py                53      0      0      0   100%
-app/db/session.py               17      0      0      0   100%
+app/db/session.py               22      1      2      1    92%   24
 app/db/types.py                 15      0      4      0   100%
 app/domain/enums.py             12      0      0      0   100%
 app/domain/errors.py            33      0      0      0   100%
 app/events/criteria.py          23      0      4      0   100%
-app/events/repository.py        70      0     16      0   100%
+app/events/repository.py        73      0     16      0   100%
 app/events/router.py            33      0      0      0   100%
 app/events/schemas.py           57      0      6      0   100%
 app/events/service.py           66      0     10      0   100%
@@ -55,7 +57,7 @@ app/users/repository.py         16      0      0      0   100%
 scripts/seed_admin.py           36      2      4      1    92%   51, 55
 scripts/seed_demo.py            68      5      4      1    92%   104-106, 114, 118
 ------------------------------------------------------------------------
-TOTAL                          962     10     92      2    99%
+TOTAL                          981     11     98      3    99%
 ```
 
 The one warning comes from Starlette's TestClient about a future `httpx` change and does not affect results.
@@ -70,6 +72,7 @@ The uncovered lines are the production database session factory (tests swap in t
 | Login timing does not reveal whether an email exists | `unit/test_auth_service_timing.py` |
 | Admin seed is idempotent | `integration/test_seed_admin.py` |
 | Demo seed: test admin and user can log in, passwords hashed, sample events, safe to re-run | `integration/test_seed_demo.py` |
+| Hosted `postgres://` URLs use the psycopg driver | `unit/test_database_url.py` |
 | Event create, read, update, soft delete, add seats | `unit/test_event_service_*.py`, `integration/test_events_*.py` |
 | Search by name, venue, category, date range, price range, combined, edge cases, `/search` route order | `integration/test_events_search_text.py`, `test_events_search_ranges.py`, `test_events_search_edges.py` |
 | Booking, price snapshot, invalid counts, sold out, past events | `unit/test_booking_service_*.py`, `integration/test_bookings_create.py`, `test_bookings_rejections.py` |

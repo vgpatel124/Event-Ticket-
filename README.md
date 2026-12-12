@@ -1,122 +1,174 @@
 # Encore: Event Ticket Booking System
 
-A full stack ticket booking app built test first for the Incubyte TDD kata. Users browse and search upcoming events, book tickets and manage their bookings. Admins create, edit, restock and archive events. The backend guarantees that seats are never oversold, even when two people book the last seat at the same moment.
+A full-stack event ticket booking system, built as a Test-Driven Development
+(TDD) kata for a job assessment. Admins manage a catalogue of concerts,
+conferences, sports and theatre events; users browse, search, book tickets and
+cancel their bookings. Seats are the heart of the system, so every event is shown
+as a **ticket-shaped card** with a tear line, a category stamp and a live
+**seats meter**, and the backend guarantees that seats are never oversold, even
+when two people book the last seat at the same moment.
 
-![Events dashboard](docs/screenshots/dashboard.jpg)
-
-## Contents
-
-1. [Features](#features)
-2. [Live demo](#live-demo)
-3. [Tech stack and architecture](#tech-stack-and-architecture)
-4. [Key design decisions](#key-design-decisions)
-5. [Local setup](#local-setup)
-6. [API reference](#api-reference)
-7. [Running tests and test report](#running-tests-and-test-report)
-8. [Screenshots](#screenshots)
-9. [Known limits](#known-limits)
-10. [My AI Usage](#my-ai-usage)
-
-## Features
-
-**Users**
-- Register and log in (JWT). The session survives a page reload, expires on time, and logging out in one tab logs out every tab.
-- Browse upcoming events as ticket-styled cards with category, start time, price and a seats meter.
-- Search by name and filter by venue, category, date range and price range. Filters live in the URL, so results can be refreshed, shared and navigated with back and forward.
-- Book 1 or more tickets in a dialog that shows the total before confirming. Sold out and already started events cannot be booked.
-- My Bookings with Upcoming, Past and Cancelled tabs, and cancellation with a confirm step.
-
-**Admins**
-- Manage events in a table (cards on phones): create, edit, add seats and delete with confirmation.
-- Deleting an event that has confirmed bookings is blocked. Otherwise the event is archived, so booking history is kept.
-
-**Everywhere**
-- Responsive from 375px phones to desktop, with a mobile menu and a slide-over filter panel.
-- Dark mode that follows the system setting until you choose, with no flash on load.
-- Loading skeletons, empty states, error states with retry, and toasts.
-- Keyboard friendly: focus trapped in dialogs, Escape to close, arrow keys on tabs, a skip link, visible focus rings, labelled fields, WCAG AA colour contrast.
+> **Status:** complete and deployed. Auth, events (create, list, search, update,
+> archive, add seats) and bookings (book, list mine, cancel) were built
+> test-first (Red, then Green) and are covered by 237 passing backend tests at
+> 99% coverage. The React frontend covers login and register, the events
+> dashboard with search and filters, booking, My Bookings and an admin panel,
+> with 108 passing tests at 97% coverage.
 
 ## Live demo
 
 | | URL |
-|---|---|
-| Frontend (Vercel) | https://encore-olive-omega.vercel.app |
-| Backend API (Vercel serverless function) | https://encore-api-xi.vercel.app |
+| --- | --- |
+| App | https://encore-olive-omega.vercel.app |
+| API | https://encore-api-xi.vercel.app |
 | API docs (Swagger UI) | https://encore-api-xi.vercel.app/docs |
-| Database | PostgreSQL on Neon, connected through the Vercel Marketplace |
 
-The live demo is seeded with the same [test accounts](#test-accounts) and six sample events, so reviewers can log in straight away: `admin@encore.test` / `Admin123!` for the admin side, `user@encore.test` / `User123!` as a normal user. They are demo data only. Anyone who reads this README can use the admin account on the live demo, so treat its data as public and disposable.
+Log in with the [test accounts](#test-accounts) below. Both the frontend and the
+backend run on Vercel, with the data in PostgreSQL on Neon. How it was deployed:
+[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
-How to deploy: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+![The events dashboard: hero search, category chips and ticket-shaped event cards.](docs/screenshots/dashboard.jpg)
 
-## Tech stack and architecture
+## Tech stack
 
-| Layer | Tools |
-|---|---|
-| Backend | Python 3.12, FastAPI, SQLAlchemy 2.0 (typed ORM), Alembic, SQLite file locally and PostgreSQL in production (psycopg 3), Pydantic v2, pydantic-settings, PyJWT, bcrypt |
-| Backend tests and tooling | pytest, pytest-cov, FastAPI TestClient, uv, ruff, mypy |
-| Frontend | React 19, TypeScript, Vite, Tailwind CSS v4, React Router v7, TanStack Query v5 |
-| Frontend tests and tooling | Vitest, React Testing Library, MSW, oxlint |
-| Delivery | GitHub Actions CI, Vercel (backend as a Python serverless function, frontend as a static site), Neon PostgreSQL, Docker image for any container host |
+**Backend**
+- Python 3.12 + FastAPI (REST API, OpenAPI docs at `/docs`)
+- SQLAlchemy 2.0 (typed ORM) + Alembic migrations
+- SQLite file locally (not in-memory), PostgreSQL on Neon in production
+- JWT authentication (PyJWT) + bcrypt password hashing
+- Pydantic v2 + pydantic-settings for validation and configuration
+- pytest + FastAPI TestClient for tests, ruff + mypy for lint and types, uv for packages
 
-### Backend layers
+**Frontend**
+- React 19 + TypeScript
+- Vite (dev server + build)
+- Tailwind CSS v4 (custom design tokens, dark mode)
+- React Router v7 (route guards, lazy admin pages) + TanStack Query v5 (server state)
+- Vitest + React Testing Library + MSW for tests, oxlint for lint
 
-```mermaid
-flowchart LR
-    Client["React app"] -->|HTTP + JWT| Router["Routers<br/>auth, events, bookings"]
-    Router -->|"one call each"| Service["Services<br/>all business rules"]
-    Service -->|Protocol| RepoP["Repository protocols"]
-    Service -->|Protocol| Clock["Clock"]
-    RepoP -.implemented by.-> Repo["SQLAlchemy repositories"]
-    Repo --> DB[("SQLite file locally<br/>PostgreSQL in production")]
-    Service -->|raises| Errors["Domain errors"]
-    Errors --> Handlers["error_handlers.py<br/>one place maps errors to HTTP"]
-```
+**Delivery**
+- GitHub Actions CI: lint, types, tests with coverage on SQLite and on PostgreSQL 16, build, Docker image check
+- Vercel for both apps, Neon PostgreSQL from the Vercel Marketplace
 
-- **Routers are thin.** They validate input with Pydantic, call one service method and return a response schema.
-- **Services hold every rule** and depend only on repository `Protocol`s and a `Clock`, wired in `api/deps.py` (Dependency Inversion). Unit tests swap in in-memory fakes and a fixed clock.
-- **Domain errors** are plain Python exceptions. `api/error_handlers.py` is the only place that turns them into status codes.
+## Folder structure
 
 ```
-backend/
-  app/
-    main.py            create_app(), routers, exception handlers, CORS
-    core/              config, password hashing, JWT, clock, transactions
-    db/                base, session (SQLite pragmas or Postgres pool), models
-    domain/            errors and enums
-    auth/ events/ bookings/ users/
-                       router.py, service.py, schemas.py, repository.py per feature
-    api/               dependency wiring, error handlers, health check
-  alembic/             migrations
-  scripts/             seed_admin.py, seed_demo.py, start.sh
-  tests/unit/          services with fakes
-  tests/integration/   HTTP tests against a temporary SQLite file, or a fresh Postgres database
-frontend/
-  src/api/             typed API client, error type
-  src/app/             routes, providers, query client, status pages
-  src/components/      layout, theme toggle, UI kit (Button, Dialog, fields, toasts)
-  src/features/        auth, events, bookings, admin (pages, hooks, rules, tests)
-  src/test/            MSW server, fixtures, render helpers
+event-ticket-booking-system/
+├── .github/workflows/ci.yml   # CI: backend, backend on PostgreSQL, frontend, Docker
+├── CLAUDE.md                  # Rules the AI had to follow on every task
+├── PLAN.md                    # Phase-by-phase plan
+├── REQUIREMENTS.md            # Every assessment requirement, ticked with proof
+├── PROMPTS.md                 # Chronological log of AI prompts used
+├── README.md
+├── docs/
+│   ├── DEPLOYMENT.md          # Vercel + Neon deployment, step by step
+│   ├── test-report.md         # Full test report and what each test file proves
+│   └── screenshots/           # UI screenshots referenced below
+├── prompts/                   # Raw AI chat history, exactly as exported
+├── backend/
+│   ├── .env.example
+│   ├── pyproject.toml         # + uv.lock, requirements.txt (generated for Vercel)
+│   ├── vercel.json            # Sends every path to the FastAPI function
+│   ├── Dockerfile             # Container image for any other host
+│   ├── alembic/               # Migrations: users, events, bookings
+│   ├── api/index.py           # Vercel entry point
+│   ├── scripts/               # seed_demo.py, seed_admin.py, start.sh
+│   ├── app/
+│   │   ├── main.py                # create_app(): routers, error handlers, CORS
+│   │   ├── core/                  # config, password hashing, JWT, clock, transactions
+│   │   ├── db/                    # engine and session, models, UTC datetime type
+│   │   ├── domain/                # domain errors and enums
+│   │   ├── auth/                  # router, service, schemas, dependencies
+│   │   ├── events/                # router, service, schemas, repository, search criteria
+│   │   ├── bookings/              # router, service, schemas, repository
+│   │   ├── users/                 # repository
+│   │   └── api/                   # dependency wiring, error handlers, health check
+│   └── tests/
+│       ├── unit/                  # services with in-memory fakes and a fixed clock
+│       └── integration/           # HTTP tests against a temp SQLite file or Postgres
+└── frontend/
+    ├── .env.example
+    ├── package.json
+    ├── vite.config.ts
+    ├── vercel.json            # Vite output folder + rewrite every path to index.html
+    ├── index.html             # + no-flash dark mode script
+    └── src/
+        ├── main.tsx
+        ├── index.css          # Tailwind theme tokens, ticket notch mask, animations
+        ├── api/               # typed API client (JWT attached, 401 logs out), error type
+        ├── app/               # routes, providers, query client, 403/404/error pages
+        ├── components/        # layout (AppShell, NavBar), theme toggle, UI kit
+        │                      #   (Button, Dialog, TextField, SelectField, Toasts, ...)
+        ├── features/
+        │   ├── auth/          # session store, AuthProvider, guards, Login, Register
+        │   ├── events/        # EventsPage, SearchPanel, EventCard, SeatsMeter, filters
+        │   ├── bookings/      # BookingDialog, MyBookingsPage, BookingTabs, CancelDialog
+        │   └── admin/         # ManageEventsPage, EventsTable, EventForm, dialogs
+        └── test/              # MSW server, fixtures, render helpers
 ```
 
-## Key design decisions
+## API overview
 
-- **Money in integer cents.** Prices are stored and sent as `ticket_price_cents`, `unit_price_cents` and `total_price_cents`, never floats. The frontend formats them as US dollars and converts typed dollar amounts back to cents.
-- **Price snapshot.** A booking stores the unit and total price at booking time, so a later price change never alters existing bookings.
-- **Atomic seats.** Booking runs `UPDATE events SET seats_available = seats_available - :n WHERE id = :id AND seats_available >= :n`, checks that exactly one row changed, then inserts the booking in the same transaction. A stale read cannot oversell: a test reads the event, lets a competing booking take the seats, and proves the second booking is rejected and seats never go negative.
-- **Rollback.** If anything fails after the seat decrement, the whole transaction rolls back. A test forces a failure after the decrement and checks that seats and bookings are unchanged.
-- **Atomic cancellation.** `UPDATE bookings SET status = 'cancelled' ... WHERE id = :id AND status = 'confirmed'`. Seats are returned only when that update changed one row, so cancelling twice returns the seats once.
-- **Owner-only cancellation.** Only the person who made a booking can cancel it; admins cannot cancel other people's bookings. This was my decision during Phase 5. A consequence is that an event with confirmed bookings cannot be deleted until its bookers cancel.
-- **Soft delete.** `DELETE /api/events/{id}` returns 409 when the event has confirmed bookings. Otherwise it sets `deleted_at`. Archived events disappear from lists, search and get-by-id, but their booking history stays intact.
-- **Database integrity.** CHECK constraints (`seats_available >= 0`, `ticket_price_cents >= 0`, `tickets >= 1`, `total_price_cents >= 0`), foreign keys (`PRAGMA foreign_keys=ON` on every connection), unique `events.code` and `users.email`, and indexes on `bookings.user_id` and `bookings.event_id`. Integration tests insert bad rows directly and prove the database rejects them.
-- **Injected clock.** Services never call `datetime.now()`. "Has this event started?" is decided by an injected `Clock`, so time rules are deterministic in tests. All times are stored and returned in UTC; the frontend shows them in the user's local time.
-- **Search semantics.** `name` and `venue` are case-insensitive partial matches. `date_from` and `date_to` are inclusive UTC dates, and `date_to` covers the whole day. `min_price` and `max_price` are inclusive cents. Empty values mean no filter. `date_from > date_to` or `min_price > max_price` returns 422. `/api/events/search` is declared before `/api/events/{id}`, and a test proves "search" is never read as an id.
-- **SQLite locally, PostgreSQL in production.** Locally and in most tests the app uses a SQLite file: no extra infrastructure, with foreign keys switched on and `busy_timeout` for concurrent writers. Vercel functions cannot keep a file between requests, so the live app uses PostgreSQL on Neon. All SQL goes through SQLAlchemy, so the same code runs on both; `DATABASE_URL` decides which. Hosted `postgres://` URLs are converted to the psycopg driver automatically. Setting `TEST_DATABASE_URL` runs the whole test suite against Postgres, one fresh database per test, and CI does this on every push.
-- **Admins are never created through the API.** Registration always creates role `user`. Admins come from `scripts/seed_admin.py` (production, using environment variables) or `scripts/seed_demo.py` (local test accounts). Both are idempotent.
+Every events and bookings endpoint needs `Authorization: Bearer <token>`.
+
+| Method | Path | Auth | Notes |
+| ------ | ---- | ---- | ----- |
+| POST | `/api/auth/register` | public | Creates a `user` account (never admin), 201 |
+| POST | `/api/auth/login` | public | Returns token + user |
+| GET | `/api/auth/me` | user | Current user, used to restore the session on reload |
+| GET | `/api/events` | user | Upcoming events, soonest first |
+| GET | `/api/events/search` | user | `name`, `venue`, `category`, `date_from`, `date_to`, `min_price`, `max_price` (cents) |
+| GET | `/api/events/{id}` | user | One event (admin edit form) |
+| POST | `/api/events` | **admin** | Create an event, 201 |
+| PUT | `/api/events/{id}` | **admin** | Update an event |
+| DELETE | `/api/events/{id}` | **admin** | Archive (soft delete), 204; 409 if it has confirmed bookings |
+| POST | `/api/events/{id}/add-seats` | **admin** | Atomic seat increment |
+| POST | `/api/events/{id}/book` | user | Atomic seat decrement + booking with price snapshot, 201 |
+| GET | `/api/bookings/me` | user | My bookings with event details |
+| POST | `/api/bookings/{id}/cancel` | owner | Atomic cancel, seats returned exactly once |
+| GET | `/api/health` | public | Health check |
+
+### Errors
+
+Every error has the same body, for example
+`{ "error": "INSUFFICIENT_SEATS", "message": "Not enough seats are available for this booking." }`.
+
+| Status | Error code | When |
+| ------ | ---------- | ---- |
+| 400 | `EVENT_ALREADY_STARTED` | Booking or cancelling after the event has started |
+| 401 | `INVALID_CREDENTIALS` | Wrong email or password |
+| 401 | `INVALID_TOKEN` | Missing, malformed or expired token |
+| 403 | `ADMIN_REQUIRED` | A normal user calls an admin endpoint |
+| 403 | `NOT_BOOKING_OWNER` | Cancelling someone else's booking |
+| 404 | `EVENT_NOT_FOUND` / `BOOKING_NOT_FOUND` | Unknown or archived event, unknown booking |
+| 404 / 405 | `NOT_FOUND` / `METHOD_NOT_ALLOWED` | Unknown URL or wrong method |
+| 409 | `EMAIL_ALREADY_REGISTERED` | Email already used (any letter case) |
+| 409 | `DUPLICATE_EVENT_CODE` | Event code already used |
+| 409 | `INSUFFICIENT_SEATS` | More tickets than seats left |
+| 409 | `BOOKING_ALREADY_CANCELLED` | Cancelling twice |
+| 409 | `EVENT_HAS_BOOKINGS` | Deleting an event with confirmed bookings |
+| 422 | `VALIDATION_ERROR` | Any schema failure, `date_from > date_to`, `min_price > max_price` |
+| 422 | `INVALID_TICKET_COUNT` / `INVALID_SEAT_COUNT` | Fewer than 1 ticket or seat |
+| 500 | `INTERNAL_ERROR` | Unexpected failure, with no internal details leaked |
+
+### Key design decisions
+
+- **Layers (SOLID):** router (HTTP only) -> service (every business rule) -> repository `Protocol` -> SQLAlchemy repository. Services depend on the protocols and a `Clock`, wired in `app/api/deps.py`, so unit tests swap in in-memory fakes. Domain errors are mapped to HTTP in one place, `app/api/error_handlers.py`.
+- **Money in integer cents** everywhere (`ticket_price_cents`, `total_price_cents`), never floats. The UI shows US dollars.
+- **Price snapshot:** a booking stores the unit and total price at booking time, so later price edits never change it.
+- **No overselling:** booking runs `UPDATE events SET seats_available = seats_available - :n WHERE id = :id AND seats_available >= :n`, checks one row changed, and inserts the booking in the same transaction. Tests prove a stale read is rejected, threaded bookings never oversell, and a failure after the decrement rolls everything back.
+- **Cancel once:** `UPDATE bookings SET status = 'cancelled' WHERE id = :id AND status = 'confirmed'` returns seats only when one row changed.
+- **Owner-only cancellation:** admins cannot cancel other people's bookings (my decision), so an event with confirmed bookings cannot be deleted until they are cancelled.
+- **Soft delete:** archived events keep their booking history but disappear from lists, search and get-by-id.
+- **The database enforces the rules too:** CHECK constraints on seats, prices and ticket counts, foreign keys, unique `events.code` and `users.email`. Integration tests insert bad rows directly and prove they are rejected.
+- **Injected clock:** services never call `datetime.now()`, so "has this event started?" is deterministic in tests. All times are UTC.
+- **SQLite locally, PostgreSQL in production:** Vercel functions cannot keep a file, so the live app uses Neon. All SQL goes through SQLAlchemy, and `TEST_DATABASE_URL` runs the whole suite on Postgres (CI does this on every push).
+- **Session:** the JWT is kept in `localStorage` for this assignment; in production an HttpOnly, Secure, SameSite cookie would be the better choice. The UI hides admin features, but the backend enforces every role check.
 
 ## Local setup
 
-Requirements: Python 3.12 with [uv](https://docs.astral.sh/uv/), Node 20.19 or newer (pinned in `frontend/.nvmrc`).
+You need Python 3.12 with [uv](https://docs.astral.sh/uv/) and Node 20.19 or newer
+(pinned in `frontend/.nvmrc`).
 
 ### Backend
 
@@ -124,231 +176,240 @@ Requirements: Python 3.12 with [uv](https://docs.astral.sh/uv/), Node 20.19 or n
 cd backend
 uv sync
 cp .env.example .env
+
+# Generate a strong JWT secret and paste it into .env as JWT_SECRET
+openssl rand -hex 32
+
+uv run alembic upgrade head
+uv run python -m scripts.seed_demo   # seeds test accounts + sample events (idempotent)
+
+uv run pytest                        # runs the 237 backend tests
+uv run uvicorn app.main:create_app --factory --reload   # API on http://localhost:8000
 ```
 
-Edit `.env` and set `JWT_SECRET` to a random string of at least 32 characters, then:
+The seed (`backend/scripts/seed_demo.py`) is idempotent: re-running it skips the
+accounts and event codes that already exist instead of creating duplicates, so
+it is safe to run any time.
+
+Environment variables (see `.env.example`):
+
+| Variable | Example | Purpose |
+| -------- | ------- | ------- |
+| `DATABASE_URL` | `sqlite:///./event_booking.db` | SQLite file locally, or a PostgreSQL URL (`postgres://...` from Neon works as is) |
+| `JWT_SECRET` | (generated hex) | Signs and verifies JWTs, at least 32 characters |
+| `ACCESS_TOKEN_EXPIRE_MINUTES` | `60` | Token lifetime; the frontend logs out automatically when it ends |
+| `CORS_ORIGINS` | `["http://localhost:5173"]` | Frontend origins allowed to call the API |
+| `BCRYPT_ROUNDS` | `12` | Password hashing cost |
+| `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` | | Only for `scripts.seed_admin`, which creates your own admin |
+
+#### Test accounts
+
+After running `uv run python -m scripts.seed_demo`, two accounts are available
+for local review (the live demo has the same ones):
+
+| Role | Email | Password |
+| ---- | ----- | -------- |
+| Admin | `admin@encore.test` | `Admin123!` |
+| User | `user@encore.test` | `User123!` |
+
+> These are **seed data for review only**, not real credentials. The passwords
+> are hashed with bcrypt (the same `AuthService` that registration uses) before
+> being stored. Never reuse them anywhere real.
+
+The admin account can create, edit, add seats to and delete events straight
+away; the user account is a normal browse-book-and-cancel login. The seed also
+loads 6 upcoming sample events across Concert / Conference / Sports / Theatre,
+dated a few days to a month ahead, including a free event and one with only 4
+seats so the "low seats" state is visible right away.
+
+#### Using the admin side
+
+Log in as `admin@encore.test`. An **Admin** link appears in the navigation (on
+phones, open the menu first) and opens `/admin/events`, where you can:
+
+- **New event**: code, name, venue, category, start time, price and seats.
+- **Edit**: change any field; the code must stay unique.
+- **Add seats**: restock an event, for example a sold out one.
+- **Delete**: archive an event after a confirmation. Events with confirmed
+  bookings cannot be deleted, and the reason is shown.
+
+Logged in as `user@encore.test`, the Admin link is hidden and opening
+`/admin/events` directly shows a 403 page.
+
+#### Promoting a user to admin (local testing)
+
+`POST /api/auth/register` only ever creates `user` accounts: there is
+intentionally **no UI or API to become an admin**, as that would be a security
+hole. Besides the seeded admin, you can create your own admin with
+`scripts.seed_admin` (set `ADMIN_EMAIL` and `ADMIN_PASSWORD` in `.env` first):
 
 ```bash
-uv run alembic upgrade head
-uv run python -m scripts.seed_demo
-uv run uvicorn app.main:create_app --factory --reload
+uv run python -m scripts.seed_admin
 ```
 
-`scripts.seed_demo` creates the [test accounts](#test-accounts) and six sample events. To create only your own admin from `ADMIN_EMAIL` and `ADMIN_PASSWORD` in `.env` instead (this is what production runs), use `uv run python -m scripts.seed_admin`.
+Or register a normal user in the app and flip the role in the database:
 
-The API runs on http://localhost:8000, with interactive docs at http://localhost:8000/docs.
+```bash
+# from the backend/ directory
+sqlite3 event_booking.db "UPDATE users SET role='admin' WHERE email='you@example.com';"
+```
+
+The backend reads the role from the database on every request, but the app
+caches your user, so **reload the page or log in again** to see the Admin link.
 
 ### Frontend
 
 ```bash
 cd frontend
 nvm use
-cp .env.example .env
+cp .env.example .env   # VITE_API_URL=http://localhost:8000
 npm install
-npm run dev
+npm run dev            # Vite dev server on http://localhost:5173
+npm test               # runs the 108 frontend tests
+npm run build          # production build into dist/
 ```
-
-The app runs on http://localhost:5173.
-
-### Test accounts
-
-After running `uv run python -m scripts.seed_demo`, two accounts are available for local review:
-
-| Role | Email | Password |
-|---|---|---|
-| Admin | `admin@encore.test` | `Admin123!` |
-| User | `user@encore.test` | `User123!` |
-
-These are seed data for local review only, not real credentials. The passwords are hashed with bcrypt (the same `AuthService` and `BcryptPasswordHasher` used by registration) before being stored. Never reuse them anywhere real.
-
-The seed also adds six upcoming events (codes starting with `DEMO-`) across all four categories, dated a few days to a month from the moment you run it. Running it again is safe: existing accounts and event codes are skipped. It is never run in production; the Docker start script only runs `scripts.seed_admin` with secrets from the host.
-
-### Using the admin side
-
-1. Open http://localhost:5173 and log in as `admin@encore.test`.
-2. An **Admin** link appears in the top navigation (on phones, open the menu first). It goes to `/admin/events`.
-3. From **Manage events** you can:
-   - **New event**: create an event with code, name, venue, category, start time, price and seats.
-   - **Edit**: change any field. The code must stay unique.
-   - **Add seats**: restock an event, for example a sold out one.
-   - **Delete**: archive an event after a confirmation. Events with confirmed bookings cannot be deleted, and the reason is shown.
-
-Admins can also browse and book like any user. Logged in as `user@encore.test`, the Admin link is hidden, and opening `/admin/events` directly shows a 403 page. The backend checks the role on every admin endpoint, so hiding the link is only for convenience.
-
-There is no way to become an admin through the app: registration always creates a normal user. Admins come only from `scripts.seed_demo` (locally) or `scripts.seed_admin` (with your own email and password from the environment).
-
-### Environment variables
-
-Backend (`backend/.env`, read by pydantic-settings):
-
-| Variable | Required | Default | Purpose |
-|---|---|---|---|
-| `DATABASE_URL` | no | `sqlite:///./event_booking.db` | A SQLite file locally, or a PostgreSQL URL (`postgres://...` from Neon works as is) |
-| `JWT_SECRET` | yes | none | Key that signs tokens, at least 32 random characters |
-| `ACCESS_TOKEN_EXPIRE_MINUTES` | no | `60` | Token lifetime; the frontend logs out automatically when it ends |
-| `CORS_ORIGINS` | no | `["http://localhost:5173"]` | JSON list of allowed frontend origins |
-| `BCRYPT_ROUNDS` | no | `12` | Password hashing cost |
-| `ADMIN_NAME` | no | `Administrator` | Name of the seeded admin |
-| `ADMIN_EMAIL` | for seeding | none | Email of the seeded admin |
-| `ADMIN_PASSWORD` | for seeding | none | Password of the seeded admin |
-
-Frontend (`frontend/.env`):
-
-| Variable | Default | Purpose |
-|---|---|---|
-| `VITE_API_URL` | `http://localhost:8000` | Backend base URL |
-
-`.env` files are gitignored. Only `.env.example` files are committed.
-
-### Security note
-
-For this assignment the JWT is stored in `localStorage` so the session survives a reload. In production I would use an HttpOnly, Secure, SameSite cookie, so scripts on the page cannot read the token. Roles are always enforced by the backend; the UI only hides admin features.
-
-### Useful commands
-
-```bash
-# backend
-uv run pytest
-uv run pytest --cov=app --cov-report=term-missing --cov-report=html
-uv run ruff check . && uv run ruff format --check . && uv run mypy app
-
-# frontend
-npm test
-npm run test:coverage
-npm run lint && npm run build
-```
-
-## API reference
-
-Every endpoint is under `/api`. Every events and bookings endpoint needs `Authorization: Bearer <token>`. Full schemas are in Swagger UI at `/docs`.
-
-| Method and path | Auth | Success | Purpose |
-|---|---|---|---|
-| `POST /api/auth/register` | none | 201 | Create a user account (role is always `user`) |
-| `POST /api/auth/login` | none | 200 | Get an access token and the user |
-| `GET /api/auth/me` | user | 200 | Current user, used to restore the session on reload |
-| `GET /api/events` | user | 200 | Upcoming events, soonest first |
-| `GET /api/events/search` | user | 200 | Search with `name`, `venue`, `category`, `date_from`, `date_to`, `min_price`, `max_price` (cents) |
-| `GET /api/events/{id}` | user | 200 | One event, used by the admin edit form |
-| `POST /api/events` | admin | 201 | Create an event |
-| `PUT /api/events/{id}` | admin | 200 | Update an event |
-| `DELETE /api/events/{id}` | admin | 204 | Archive an event with no confirmed bookings |
-| `POST /api/events/{id}/add-seats` | admin | 200 | Add seats, body `{ "seats": n }` |
-| `POST /api/events/{id}/book` | user | 201 | Book tickets, body `{ "tickets": n }` |
-| `GET /api/bookings/me` | user | 200 | My bookings with event details |
-| `POST /api/bookings/{id}/cancel` | owner | 200 | Cancel my booking and return the seats |
-| `GET /api/health` | none | 200 | Health check for the host |
-
-### Errors
-
-Every error has the same body:
-
-```json
-{ "error": "INSUFFICIENT_SEATS", "message": "Not enough seats are available for this booking." }
-```
-
-| Status | Error code | When |
-|---|---|---|
-| 400 | `EVENT_ALREADY_STARTED` | Booking or cancelling after the event has started |
-| 401 | `INVALID_CREDENTIALS` | Wrong email or password |
-| 401 | `INVALID_TOKEN` | Missing, malformed or expired token (also sends `WWW-Authenticate: Bearer`) |
-| 403 | `ADMIN_REQUIRED` | A normal user calls an admin endpoint |
-| 403 | `NOT_BOOKING_OWNER` | Cancelling someone else's booking |
-| 404 | `EVENT_NOT_FOUND` | Unknown or archived event |
-| 404 | `BOOKING_NOT_FOUND` | Unknown booking |
-| 404 | `NOT_FOUND` | Unknown URL |
-| 405 | `METHOD_NOT_ALLOWED` | Wrong HTTP method for a URL |
-| 409 | `EMAIL_ALREADY_REGISTERED` | Registering an email that exists (any case) |
-| 409 | `DUPLICATE_EVENT_CODE` | Creating or renaming an event to a code that exists |
-| 409 | `INSUFFICIENT_SEATS` | Booking more tickets than seats left |
-| 409 | `BOOKING_ALREADY_CANCELLED` | Cancelling a booking twice |
-| 409 | `EVENT_HAS_BOOKINGS` | Deleting an event that has confirmed bookings |
-| 422 | `VALIDATION_ERROR` | Any schema failure: missing fields, bad email, short password, negative price, bad dates, `date_from > date_to`, `min_price > max_price` |
-| 422 | `INVALID_TICKET_COUNT` | Booking fewer than 1 ticket |
-| 422 | `INVALID_SEAT_COUNT` | Adding fewer than 1 seat |
-| 500 | `INTERNAL_ERROR` | Unexpected failure; no internal details are leaked |
-
-## Running tests and test report
-
-Full report with coverage tables and a map of which test proves what: [docs/test-report.md](docs/test-report.md).
-
-| Suite | Tests | Coverage |
-|---|---|---|
-| Backend unit | 85 passed | |
-| Backend integration | 148 passed | |
-| **Backend total** | **233 passed** | **99%** |
-| **Frontend** | **108 passed** | **96.95% statements, 93.46% branches** |
-
-```
-backend$ uv run pytest --cov=app --cov=scripts
-233 passed, 1 warning in 9.25s
-TOTAL                          894      5     88      1    99%
-
-frontend$ npm run test:coverage
-Test Files  20 passed (20)
-     Tests  108 passed (108)
-Statements   : 96.95% ( 701/723 )
-Branches     : 93.46% ( 372/398 )
-```
-
-CI (`.github/workflows/ci.yml`) runs on every push and pull request: ruff, ruff format, mypy, a migration drift check and pytest with a 90% coverage gate for the backend; the same migrations and tests again on PostgreSQL 16; oxlint, Vitest with coverage and the production build for the frontend; and a Docker job that builds the backend image and checks `/api/health`.
-
-### TDD in the history
-
-The backend was built in slices, each with a failing test commit followed by the commit that makes it pass. `git log --oneline` shows the pairs, for example:
-
-```
-8a87ea2 test: past events, atomic seats and rollback (red)
-9681fbf feat: past events, atomic seats and rollback (green)
-2b745d0 test: cancel bookings and block deleting booked events (red)
-d4bca84 feat: cancel bookings and block deleting booked events (green)
-```
-
-The frontend followed the same pattern per slice (F2 to F5).
 
 ## Screenshots
 
-| | |
-|---|---|
-| ![Login](docs/screenshots/login.jpg) Login | ![Search and filters](docs/screenshots/search-filters.jpg) Search and filters in the URL |
-| ![Booking dialog](docs/screenshots/booking-dialog.jpg) Booking dialog | ![My bookings](docs/screenshots/my-bookings.jpg) My bookings |
-| ![Admin events](docs/screenshots/admin-events.jpg) Admin: manage events | ![Admin edit](docs/screenshots/admin-edit-event.jpg) Admin: edit event |
-| ![Mobile dark mode](docs/screenshots/dashboard-mobile-dark.jpg) Phone, dark mode | ![Mobile bookings](docs/screenshots/my-bookings-mobile.jpg) Phone, my bookings |
+![The login screen with the gradient hero panel.](docs/screenshots/login.jpg)
 
-## Known limits
+![The events dashboard signed in as the seeded admin, with the Admin link in the navigation.](docs/screenshots/dashboard.jpg)
 
-- The seats meter uses a fixed scale, because events store seats left but not the original capacity.
-- The admin table lists upcoming events only, the same as the public list.
-- Because cancellation is owner only, an event with confirmed bookings cannot be deleted by an admin until those bookings are cancelled.
-- Prices are shown in US dollars; there is no multi-currency support.
-- The live backend runs as Vercel serverless functions, so the first request after a quiet period is slower while a function starts.
-- Deploys to Vercel are run from the CLI (see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)); they are not triggered by GitHub pushes yet.
+![Search and filters kept in the URL: concerts up to $50.](docs/screenshots/search-filters.jpg)
+
+![The booking dialog with the ticket stepper and the total before confirming.](docs/screenshots/booking-dialog.jpg)
+
+![My bookings with Upcoming, Past and Cancelled tabs.](docs/screenshots/my-bookings.jpg)
+
+![The empty state on My bookings, with a link back to the events.](docs/screenshots/bookings-empty.jpg)
+
+![The admin panel: every event with edit, add seats and delete.](docs/screenshots/admin-events.jpg)
+
+![The admin edit form prefilled for an event.](docs/screenshots/admin-edit-event.jpg)
+
+![The dashboard on a phone in dark mode.](docs/screenshots/dashboard-mobile-dark.jpg)
+
+![My bookings on a phone.](docs/screenshots/my-bookings-mobile.jpg)
+
+## Test report
+
+The full report, including which test file proves which rule, is in
+[docs/test-report.md](docs/test-report.md).
+
+Backend test suite (`cd backend && uv run pytest --cov=app --cov=scripts`):
+
+```
+Name                         Stmts   Miss Branch BrPart  Cover   Missing
+------------------------------------------------------------------------
+app/api/deps.py                 40      2      0      0    95%   25-26
+app/api/error_handlers.py       44      0      0      0   100%
+app/api/health.py                9      0      0      0   100%
+app/auth/dependencies.py        17      0      4      0   100%
+app/auth/router.py              21      0      0      0   100%
+app/auth/schemas.py             30      0      2      0   100%
+app/auth/service.py             48      0     12      0   100%
+app/bookings/repository.py      23      0      0      0   100%
+app/bookings/router.py          20      0      0      0   100%
+app/bookings/schemas.py         25      0      0      0   100%
+app/bookings/service.py         67      0     22      0   100%
+app/core/clock.py               11      0      0      0   100%
+app/core/config.py              28      1      4      0    97%   65
+app/core/security.py            16      0      2      0   100%
+app/core/tokens.py              37      0      2      0   100%
+app/core/transaction.py          2      0      0      0   100%
+app/db/base.py                   3      0      0      0   100%
+app/db/models.py                53      0      0      0   100%
+app/db/session.py               22      1      2      1    92%   24
+app/db/types.py                 15      0      4      0   100%
+app/domain/enums.py             12      0      0      0   100%
+app/domain/errors.py            33      0      0      0   100%
+app/events/criteria.py          23      0      4      0   100%
+app/events/repository.py        73      0     16      0   100%
+app/events/router.py            33      0      0      0   100%
+app/events/schemas.py           57      0      6      0   100%
+app/events/service.py           66      0     10      0   100%
+app/main.py                     33      0      0      0   100%
+app/users/repository.py         16      0      0      0   100%
+scripts/seed_admin.py           36      2      4      1    92%   51, 55
+scripts/seed_demo.py            68      5      4      1    92%   104-106, 114, 118
+------------------------------------------------------------------------
+TOTAL                          981     11     98      3    99%
+
+237 passed, 1 warning in 9.13s
+```
+
+The same suite on PostgreSQL (`TEST_DATABASE_URL=postgresql://... uv run pytest`):
+235 passed, 2 skipped (the two skipped tests check SQLite-only settings).
+
+Frontend test suite (`cd frontend && npm run test:coverage`):
+
+```
+ Test Files  20 passed (20)
+      Tests  108 passed (108)
+
+Statements   : 96.95% ( 701/723 )
+Branches     : 93.46% ( 372/398 )
+Functions    : 95.84% ( 277/289 )
+Lines        : 97.25% ( 673/692 )
+```
 
 ## My AI Usage
 
-### Tools
+**Tools used**
 
-- **Claude (chat)** for planning before writing code: turning the assessment PDF into `REQUIREMENTS.md`, choosing the stack, and drafting the phased plan in `PLAN.md`.
-- **Claude Code** in the terminal and the desktop app for implementation, guided by the rules I wrote in `CLAUDE.md`.
+- **Claude Code with Claude Opus 5.5** (terminal and the Claude desktop app):
+  used for code generation and implementation across every phase (backend
+  services, tests, frontend components, seed scripts, CI, deployment), following
+  the rules I wrote in `CLAUDE.md`.
+- **A separate planning conversation with Claude (Anthropic)**: used to turn the
+  assessment PDF into `REQUIREMENTS.md`, choose the stack and write the
+  phase-by-phase `PLAN.md` before any code was written.
 
-### How I used them
+**Concrete examples** (see `PROMPTS.md` for the full chronological log)
 
-- I wrote the process rules in `CLAUDE.md` before any code: strict red then green commits per slice, no business logic in routers or components, money in cents, conditional updates for seats and cancellation, the HTTP status table, and the error body shape. Claude Code had to follow them on every task.
-- For each slice I asked Claude Code to write the failing tests first and show the failures, then I committed the red step myself before it wrote the production code. From Phase 7 onwards I let it run the commits and pushes itself, with short messages that say what the AI did and what I decided.
-- I made the product decisions when they came up, for example that only the booking owner can cancel (not admins), and I reviewed the concurrency and rollback tests by hand.
-- I tested the running app myself in the browser preview, including registering, booking and checking My Bookings, and asked for fixes where it looked wrong.
-- Every commit from `e26e0c1` onwards has a `Co-authored-by: Claude` trailer. The first 13 commits (initial setup to `5befbe6`) were committed by hand without it, and I did not rewrite history to add it. The raw chat history is in `prompts/`, and `PROMPTS.md` lists the prompts phase by phase.
+1. **TDD for the booking rules.** For each slice I had Claude Code write the
+   failing tests first and show the failures, committed them as `(red)`, and
+   only then let it write the code as `(green)`. For seats this meant a test
+   that reads an event, lets a competing booking take the seats, and proves the
+   stale booking is rejected and seats never go negative, plus a test that forces
+   a failure after the seat decrement and proves nothing changed.
 
-### Where the AI was wrong and how it was caught
+2. **Red tests that failed for the wrong reason.** In the first frontend slice
+   some "red" tests errored because the routes did not exist yet, instead of
+   failing on an assertion. The rule in `CLAUDE.md` (red must fail for the
+   expected reason) caught it, and the stubs were reshaped before committing.
 
-- **Red tests failing for the wrong reason.** In the first frontend slice some "red" tests errored because the routes did not exist yet instead of failing on an assertion. The rule in `CLAUDE.md` (red must fail for the expected reason) caught it, and the stubs were reshaped so the tests failed on assertions.
-- **React rule violations.** The first session code read refs during render; the strict linter rejected it and the session was rewritten as a small external store.
-- **Duplicate text.** A sold-out card said "Sold out" twice, which a test that looked for one "Sold out" exposed.
-- **Case-insensitive file names.** `eventForm.ts` and `EventForm.tsx` clashed on macOS; the rules file was renamed.
-- **Flaky timing test.** A token-expiry test used a 1-second token and failed now and then because `exp` is rounded to whole seconds. Running the suite repeatedly exposed it, and the test now uses 2 seconds.
-- **Things only a real browser showed.** Checking the app at 375, 768 and 1280 pixels showed the Search button rendering in the wrong colour and the mobile filter panel ignoring Escape. Both were fixed and the Escape case got a test.
-- **Coverage gaps.** The final review found the dialog focus trap and keyboard tabs had no tests even though accessibility relied on them; tests were added before ticking the requirement.
+3. **Checking in a real browser.** Tests passed, but looking at the app at 375,
+   768 and 1280 pixels showed the Search button in the wrong colour and the
+   mobile filter panel ignoring Escape. A final review also found the dialog
+   focus trap and keyboard tabs had no tests even though accessibility relied on
+   them. All were fixed and tested before ticking the requirement.
 
-### Reflection
+4. **A deployment decision (Fly.io to Vercel only).** I could not use Fly.io,
+   so I decided to deploy everything on Vercel. That meant production could not
+   keep a SQLite file, so the backend was made to run on PostgreSQL too, built
+   test-first, and the whole suite now runs on a real Postgres in CI. I logged in
+   to Vercel and accepted Neon's terms myself; Claude Code created the projects,
+   set the secrets, migrated and seeded the database and checked the live API.
 
-The AI made me much faster at the parts that are mostly typing: test fixtures, schemas, Tailwind layouts and repetitive CRUD. The rules in `CLAUDE.md` mattered more than any single prompt, because they kept the work small, test first and reviewable. The AI still needed checking: it was confident about code that a linter, a test or a quick look in the browser proved wrong. Keeping red and green as separate commits made those mistakes easy to spot and the history easy to follow.
+**Reflection**
+
+I used Claude Code throughout this project to move faster while keeping
+responsibility for the result myself. It wrote scaffolding, tests, services and
+components, but the rules came first: I wrote `CLAUDE.md`, `PLAN.md` and
+`REQUIREMENTS.md` before any code, and every task had to follow them.
+
+The biggest lesson was that AI-generated code should be reviewed like a pull
+request from another developer. It was confident about code that a linter, a
+failing test or a quick look in the browser proved wrong, so I kept checking the
+logic, the edge cases and the running app instead of trusting the summary.
+
+Keeping red and green as separate commits from the start made the history easy
+to follow and made mistakes easy to spot. The first 13 commits were committed by
+hand without the `Co-authored-by` trailer; every commit from `e26e0c1` onwards
+has it, and I did not rewrite history to add it.
+
+Overall, AI made me much faster at the parts that are mostly typing, but reliable
+software still depended on clear rules, tests written first, careful review and
+taking ownership of the final decisions, such as owner-only cancellation, the
+demo accounts on the live site and moving production to PostgreSQL.

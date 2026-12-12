@@ -98,7 +98,7 @@ Format: `- [x] requirement | proof: tests/integration/test_bookings.py::test_rej
 - [x] Deleting an event with confirmed bookings returns 409 with a clear message | proof: tests/integration/test_bookings_cancel.py::test_deleting_an_event_with_confirmed_bookings_returns_409
 - [x] Otherwise the event is soft-deleted (`deleted_at`) and its booking history is kept | proof: tests/integration/test_bookings_cancel.py::test_event_with_only_cancelled_bookings_is_archived_and_history_kept, tests/integration/test_events_delete.py::test_admin_deletes_an_event_with_204_and_the_row_is_kept
 - [x] Archived events are hidden from list, search and get-by-id | proof: tests/integration/test_events_delete.py::test_deleted_event_is_hidden_from_list_get_and_update, tests/integration/test_events_search_edges.py::test_archived_events_never_appear
-- [x] Deletion rule documented in README | proof: README.md, Key design decisions: Soft delete, and Known limits
+- [x] Deletion rule documented in README | proof: README.md, Key design decisions: Soft delete and Owner-only cancellation; API overview DELETE row
 
 ### Search semantics (added requirement)
 - [x] Name and venue are case-insensitive partial matches | proof: tests/integration/test_events_search_text.py::test_search_by_name_ignores_case_and_matches_part_of_the_name, ::test_search_by_venue_ignores_case_and_matches_part_of_the_venue, ::test_search_treats_percent_and_underscore_as_plain_text
@@ -108,7 +108,7 @@ Format: `- [x] requirement | proof: tests/integration/test_bookings.py::test_rej
 
 ### Error responses (added requirement)
 - [x] `RequestValidationError` handler returns `{ "error": "VALIDATION_ERROR", "message": ... }` with 422 everywhere | proof: backend/app/api/error_handlers.py::handle_validation_error (registered app-wide in register_error_handlers), tests/integration/test_auth_register.py::test_register_rejects_an_invalid_email_with_422
-- [x] Every status code and error code documented in README | proof: README.md, API reference: Errors table (400 to 500, every error code)
+- [x] Every status code and error code documented in README | proof: README.md, API overview: Errors table (400 to 500, every error code)
 
 ## 7. Frontend: technology
 
@@ -174,7 +174,7 @@ Format: `- [x] requirement | proof: tests/integration/test_bookings.py::test_rej
 ## 12. Process: clean code
 
 - [x] Clean, readable, maintainable code | proof: ruff, ruff format, mypy, oxlint --deny-warnings and tsc all pass in CI
-- [x] SOLID principles followed (layered: router, service, repository; dependency inversion) | proof: README.md Backend layers; services depend on Protocols wired in backend/app/api/deps.py and are unit tested with fakes in backend/tests/unit/fakes.py
+- [x] SOLID principles followed (layered: router, service, repository; dependency inversion) | proof: README.md Key design decisions: Layers; services depend on Protocols wired in backend/app/api/deps.py and are unit tested with fakes in backend/tests/unit/fakes.py
 - [x] Clear naming conventions (simple, clear function names) | proof: for example book_tickets, cancel_booking, add_seats, has_started, bookingGroup, formatPrice
 - [x] No comments in code (user rule); documentation carried by names, README and OpenAPI | proof: grep for comments and docstrings across backend and frontend source finds none; routes carry OpenAPI summaries and Field descriptions
 - [x] Clear folder structure (extra point they flagged) | proof: README.md folder tree: feature folders in backend/app and frontend/src/features
@@ -190,21 +190,21 @@ Format: `- [x] requirement | proof: tests/integration/test_bookings.py::test_rej
 - [ ] Every AI-assisted commit has the co-author trailer after two empty lines | partial: every commit from e26e0c1 onwards has it; the 13 earliest commits (initial setup to 5befbe6) were written by hand without it and history is not rewritten
 - [ ] Commit body says how AI was used in that commit
 - [x] README has a section titled exactly "My AI Usage" | proof: README.md `## My AI Usage`
-- [x] "My AI Usage" lists which AI tools were used | proof: README.md My AI Usage: Tools
-- [x] "My AI Usage" explains how each was used | proof: README.md My AI Usage: How I used them
+- [x] "My AI Usage" lists which AI tools were used | proof: README.md My AI Usage: Tools used
+- [x] "My AI Usage" explains how each was used | proof: README.md My AI Usage: Concrete examples
 - [x] "My AI Usage" includes a reflection on how AI affected the workflow | proof: README.md My AI Usage: Reflection
 - [ ] Ready to discuss AI usage in the interview
 
 ## 15. Deliverables
 
 - [x] Public Git repository link, or a Git bundle | proof: https://github.com/vgpatel124/Event-Ticket- (public)
-- [x] README: clear explanation of the project | proof: README.md intro and Features
-- [x] README: detailed local setup and run instructions for the backend | proof: README.md Local setup: Backend, Environment variables
+- [x] README: clear explanation of the project | proof: README.md intro, Status and Live demo
+- [x] README: detailed local setup and run instructions for the backend | proof: README.md Local setup: Backend, environment variables, test accounts
 - [x] README: detailed local setup and run instructions for the frontend | proof: README.md Local setup: Frontend
 - [x] README: screenshots of the final app in action | proof: README.md Screenshots, docs/screenshots/
 - [x] README: the mandatory "My AI Usage" section | proof: README.md My AI Usage
-- [x] README: test report showing the results of the test suite | proof: README.md Running tests and test report, docs/test-report.md
-- [x] README: note that the JWT is kept in `localStorage` for this assignment and HttpOnly cookies would be the production choice | proof: README.md Security note
+- [x] README: test report showing the results of the test suite | proof: README.md Test report, docs/test-report.md
+- [x] README: note that the JWT is kept in `localStorage` for this assignment and HttpOnly cookies would be the production choice | proof: README.md Key design decisions: Session
 - [ ] `prompts/` folder at repo root with AI chat history exactly as exported (.md, .json, .jsonl or .txt) or public share links
 - [ ] `prompts/` includes every session used on the assessment (including the planning chat)
 - [ ] `prompts/` not summarised, edited or converted; only credentials, personal info and local file paths redacted
@@ -217,7 +217,7 @@ Format: `- [x] requirement | proof: tests/integration/test_bookings.py::test_rej
 - [ ] CI/CD pipeline (GitHub Actions: lint, type check, tests, coverage, build, deploy) | partial: CI is green (lint, types, tests with coverage on SQLite and PostgreSQL, build, Docker image); deploys to Vercel are run from the CLI, not yet triggered by pushes
 - [x] Clear folder structure | proof: README.md folder tree
 - [x] Well-organised, clean code | proof: CI lint and type checks, layered backend, feature folders on the frontend
-- [x] SOLID principles | proof: README.md Backend layers, backend/app/api/deps.py
+- [x] SOLID principles | proof: README.md Key design decisions: Layers, backend/app/api/deps.py
 
 ## 17. Submission rules
 

@@ -4,6 +4,7 @@ from app.core.transaction import Transaction
 from app.db.models import Booking, Event
 from app.domain.enums import BookingStatus
 from app.domain.errors import (
+    EventAlreadyStartedError,
     EventNotFoundError,
     InsufficientSeatsError,
     InvalidTicketCountError,
@@ -31,8 +32,18 @@ class BookingService:
         if tickets < MINIMUM_TICKETS:
             raise InvalidTicketCountError
         event = self.find_bookable_event(event_id, tickets)
-        self.events.take_seats(event.id, tickets)
-        booking = self.bookings.add(
+        try:
+            booking = self.reserve(user_id, event, tickets)
+        except Exception:
+            self.transaction.rollback()
+            raise
+        self.transaction.commit()
+        return booking
+
+    def reserve(self, user_id: int, event: Event, tickets: int) -> Booking:
+        if not self.events.take_seats(event.id, tickets):
+            raise InsufficientSeatsError
+        return self.bookings.add(
             Booking(
                 user_id=user_id,
                 event_id=event.id,
@@ -44,13 +55,13 @@ class BookingService:
                 cancelled_at=None,
             )
         )
-        self.transaction.commit()
-        return booking
 
     def find_bookable_event(self, event_id: int, tickets: int) -> Event:
         event = self.events.find_by_id(event_id)
         if event is None:
             raise EventNotFoundError
+        if event.starts_at <= self.clock.now():
+            raise EventAlreadyStartedError
         if event.seats_available == 0:
             raise InsufficientSeatsError(SOLD_OUT_MESSAGE)
         if tickets > event.seats_available:

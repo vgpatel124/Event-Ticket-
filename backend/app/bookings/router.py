@@ -19,6 +19,7 @@ router = APIRouter(tags=["bookings"])
     summary="Book tickets for an event",
     description="Takes the seats and stores the booking with the current ticket price.",
     responses={
+        status.HTTP_400_BAD_REQUEST: {"model": ErrorResponse, "description": "Event started"},
         status.HTTP_401_UNAUTHORIZED: {"model": ErrorResponse},
         status.HTTP_404_NOT_FOUND: {"model": ErrorResponse},
         status.HTTP_409_CONFLICT: {"model": ErrorResponse, "description": "Not enough seats"},

@@ -8,6 +8,7 @@ from app.domain.errors import (
     DomainError,
     DuplicateEventCodeError,
     EmailAlreadyRegisteredError,
+    EventAlreadyStartedError,
     EventNotFoundError,
     InsufficientSeatsError,
     InvalidCredentialsError,
@@ -25,6 +26,7 @@ ERROR_RESPONSES: dict[type[DomainError], tuple[int, str]] = {
     AdminRequiredError: (status.HTTP_403_FORBIDDEN, "ADMIN_REQUIRED"),
     DuplicateEventCodeError: (status.HTTP_409_CONFLICT, "DUPLICATE_EVENT_CODE"),
     EventNotFoundError: (status.HTTP_404_NOT_FOUND, "EVENT_NOT_FOUND"),
+    EventAlreadyStartedError: (status.HTTP_400_BAD_REQUEST, "EVENT_ALREADY_STARTED"),
     InvalidTicketCountError: (status.HTTP_422_UNPROCESSABLE_CONTENT, "INVALID_TICKET_COUNT"),
     InsufficientSeatsError: (status.HTTP_409_CONFLICT, "INSUFFICIENT_SEATS"),
 }

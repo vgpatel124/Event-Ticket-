@@ -158,6 +158,16 @@ Copy the template below to the bottom of the log for each new prompt.
   counts, over-booking, sold-out, unknown and archived events rejected with
   seats unchanged. 169 tests passing, 99% coverage.
 
+#### Follow-up - slice C: past events, atomic seats and rollback
+- **Prompt:**
+  > Continue
+  (slice C of the Phase 5 prompt in PLAN.md)
+- **Outcome:** Booking a started event returns 400 EVENT_ALREADY_STARTED.
+  The service rolls back when the conditional seat UPDATE changes no row or
+  the booking insert fails. Deterministic stale-read test, rollback test,
+  busy_timeout on every connection, and one threaded test that passed 30 runs
+  in a row. 179 tests passing.
+
 ### 2026-12-12 - Prompt log for this project
 - **Tool/Model:** Claude Code + Claude Opus 5.5
 - **Prompt:**

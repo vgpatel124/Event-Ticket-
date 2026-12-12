@@ -1,9 +1,18 @@
 from functools import lru_cache
 
-from pydantic import Field
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 MINIMUM_SECRET_LENGTH = 32
+POSTGRES_DRIVER_SCHEME = "postgresql+psycopg://"
+HOSTED_POSTGRES_SCHEMES = ("postgres://", "postgresql://")
+
+
+def use_psycopg_driver(url: str) -> str:
+    for scheme in HOSTED_POSTGRES_SCHEMES:
+        if url.startswith(scheme):
+            return POSTGRES_DRIVER_SCHEME + url.removeprefix(scheme)
+    return url
 
 
 class Settings(BaseSettings):
@@ -11,7 +20,7 @@ class Settings(BaseSettings):
 
     database_url: str = Field(
         default="sqlite:///./event_booking.db",
-        description="SQLAlchemy URL of the SQLite database file.",
+        description="SQLAlchemy URL: a SQLite file locally, PostgreSQL in production.",
     )
     jwt_secret: str = Field(
         min_length=MINIMUM_SECRET_LENGTH,
@@ -44,6 +53,11 @@ class Settings(BaseSettings):
         default=None,
         description="Password of the admin created by scripts/seed_admin.py.",
     )
+
+    @field_validator("database_url")
+    @classmethod
+    def use_psycopg_for_postgres(cls, url: str) -> str:
+        return use_psycopg_driver(url)
 
 
 @lru_cache

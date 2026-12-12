@@ -22,6 +22,7 @@ from tests.integration.booking_world import (
     seed_user_and_event,
     session_factory,
 )
+from tests.postgres import SQLITE_ONLY_REASON, USES_POSTGRES
 
 THREADS = 8
 SEATS = 5
@@ -89,6 +90,7 @@ def test_failure_after_taking_seats_rolls_back_seats_and_booking(app: FastAPI) -
     assert seats_and_bookings(app, event_id) == (5, 0)
 
 
+@pytest.mark.skipif(USES_POSTGRES, reason=SQLITE_ONLY_REASON)
 def test_every_connection_waits_for_locks_with_busy_timeout(app: FastAPI) -> None:
     with session_factory(app)() as session:
         timeout = session.scalar(text("PRAGMA busy_timeout"))

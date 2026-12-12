@@ -11,7 +11,7 @@ from app.domain.errors import DuplicateEventCodeError
 from app.events.criteria import EventSearchCriteria
 
 EventQuery = Select[Event]
-EVENT_CODE_COLUMN = "events.code"
+DUPLICATE_CODE_MARKERS = ("events.code", "Key (code)=")
 
 
 def filter_ranges(query: EventQuery, criteria: EventSearchCriteria) -> EventQuery:
@@ -48,6 +48,11 @@ class EventRepository(Protocol):
     def has_confirmed_bookings(self, event_id: int) -> bool: ...
 
 
+def is_duplicate_code(error: IntegrityError) -> bool:
+    message = str(error.orig)
+    return any(marker in message for marker in DUPLICATE_CODE_MARKERS)
+
+
 class SqlAlchemyEventRepository:
     def __init__(self, session: Session) -> None:
         self.session = session
@@ -81,7 +86,7 @@ class SqlAlchemyEventRepository:
             self.session.commit()
         except IntegrityError as error:
             self.session.rollback()
-            if EVENT_CODE_COLUMN in str(error.orig):
+            if is_duplicate_code(error):
                 raise DuplicateEventCodeError from error
             raise
 

@@ -48,7 +48,7 @@ def test_database_rejects_negative_seats(app: FastAPI) -> None:
 def test_database_rejects_a_duplicate_event_code(app: FastAPI) -> None:
     insert(app, build_event())
 
-    with pytest.raises(IntegrityError, match="UNIQUE"):
+    with pytest.raises(IntegrityError, match=r"(?i)unique"):
         insert(app, build_event(name="Another Night"))
 
 

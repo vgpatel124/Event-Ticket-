@@ -12,6 +12,7 @@ from app.core.config import Settings
 from app.db.models import Base
 from app.db.session import create_db_engine
 from app.main import create_app
+from tests.postgres import USES_POSTGRES, temporary_postgres_database
 
 TEST_JWT_SECRET = "test-secret-that-is-long-enough-for-hs256"
 FAST_BCRYPT_ROUNDS = 4
@@ -19,8 +20,11 @@ TEST_NOW = datetime(2026, 1, 15, 12, 0, tzinfo=UTC)
 
 
 @pytest.fixture
-def database_url(tmp_path: Path) -> str:
-    return f"sqlite:///{tmp_path / 'test.db'}"
+def database_url(tmp_path: Path) -> Iterator[str]:
+    if USES_POSTGRES:
+        yield from temporary_postgres_database()
+        return
+    yield f"sqlite:///{tmp_path / 'test.db'}"
 
 
 @pytest.fixture

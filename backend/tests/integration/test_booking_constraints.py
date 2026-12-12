@@ -61,11 +61,11 @@ def test_database_rejects_a_negative_total_price(app: FastAPI, ids: tuple[int, i
 
 def test_database_rejects_an_unknown_user(app: FastAPI, ids: tuple[int, int]) -> None:
     _, event_id = ids
-    with pytest.raises(IntegrityError, match="FOREIGN KEY"):
+    with pytest.raises(IntegrityError, match=r"(?i)foreign key"):
         insert_booking(app, user_id=999, event_id=event_id)
 
 
 def test_database_rejects_an_unknown_event(app: FastAPI, ids: tuple[int, int]) -> None:
     user_id, _ = ids
-    with pytest.raises(IntegrityError, match="FOREIGN KEY"):
+    with pytest.raises(IntegrityError, match=r"(?i)foreign key"):
         insert_booking(app, user_id=user_id, event_id=999)

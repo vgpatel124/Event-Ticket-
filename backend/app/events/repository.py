@@ -1,11 +1,27 @@
 from datetime import datetime
 from typing import Protocol
 
-from sqlalchemy import select
+from sqlalchemy import Select, select
 from sqlalchemy.orm import Session
 
 from app.db.models import Event
 from app.events.criteria import EventSearchCriteria
+
+EventQuery = Select[Event]
+
+
+def filter_ranges(query: EventQuery, criteria: EventSearchCriteria) -> EventQuery:
+    starts_from = criteria.starts_from()
+    starts_before = criteria.starts_before()
+    if starts_from is not None:
+        query = query.where(Event.starts_at >= starts_from)
+    if starts_before is not None:
+        query = query.where(Event.starts_at < starts_before)
+    if criteria.min_price_cents is not None:
+        query = query.where(Event.ticket_price_cents >= criteria.min_price_cents)
+    if criteria.max_price_cents is not None:
+        query = query.where(Event.ticket_price_cents <= criteria.max_price_cents)
+    return query
 
 
 class EventRepository(Protocol):
@@ -62,4 +78,4 @@ class SqlAlchemyEventRepository:
             query = query.where(Event.venue.icontains(criteria.venue, autoescape=True))
         if criteria.category is not None:
             query = query.where(Event.category == criteria.category)
-        return list(self.session.scalars(query))
+        return list(self.session.scalars(filter_ranges(query, criteria)))

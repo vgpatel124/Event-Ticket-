@@ -1,5 +1,5 @@
-from datetime import datetime
-from typing import Annotated
+from datetime import date, datetime
+from typing import Annotated, Self
 
 from pydantic import (
     AwareDatetime,
@@ -8,6 +8,7 @@ from pydantic import (
     Field,
     StringConstraints,
     field_validator,
+    model_validator,
 )
 
 from app.domain.enums import Category
@@ -53,10 +54,26 @@ class EventResponse(BaseModel):
     seats_available: int
 
 
+def is_reversed(lowest: int | None, highest: int | None) -> bool:
+    return lowest is not None and highest is not None and lowest > highest
+
+
 class EventSearchQuery(BaseModel):
     name: str | None = Field(default=None, description="Part of the event name, any case.")
     venue: str | None = Field(default=None, description="Part of the venue, any case.")
     category: Category | None = Field(default=None, description="Exact category.")
+    date_from: date | None = Field(
+        default=None, description="Earliest start date (UTC), inclusive. Format YYYY-MM-DD."
+    )
+    date_to: date | None = Field(
+        default=None, description="Latest start date (UTC), inclusive of the whole day."
+    )
+    min_price: int | None = Field(
+        default=None, ge=0, description="Lowest ticket price in cents, inclusive."
+    )
+    max_price: int | None = Field(
+        default=None, ge=0, description="Highest ticket price in cents, inclusive."
+    )
 
     @field_validator("*", mode="before")
     @classmethod
@@ -65,5 +82,21 @@ class EventSearchQuery(BaseModel):
             return None
         return value
 
+    @model_validator(mode="after")
+    def check_ranges(self) -> Self:
+        if self.date_from and self.date_to and self.date_from > self.date_to:
+            raise ValueError("date_from must be on or before date_to")
+        if is_reversed(self.min_price, self.max_price):
+            raise ValueError("min_price must be less than or equal to max_price")
+        return self
+
     def to_criteria(self) -> EventSearchCriteria:
-        return EventSearchCriteria(**self.model_dump())
+        return EventSearchCriteria(
+            name=self.name,
+            venue=self.venue,
+            category=self.category,
+            date_from=self.date_from,
+            date_to=self.date_to,
+            min_price_cents=self.min_price,
+            max_price_cents=self.max_price,
+        )

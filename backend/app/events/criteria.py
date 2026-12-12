@@ -1,7 +1,13 @@
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import UTC, date, datetime, time, timedelta
 
 from app.domain.enums import Category
+
+ONE_DAY = timedelta(days=1)
+
+
+def start_of_day(day: date) -> datetime:
+    return datetime.combine(day, time.min, tzinfo=UTC)
 
 
 @dataclass(frozen=True)
@@ -15,7 +21,11 @@ class EventSearchCriteria:
     max_price_cents: int | None = None
 
     def starts_from(self) -> datetime | None:
-        return None
+        if self.date_from is None:
+            return None
+        return start_of_day(self.date_from)
 
     def starts_before(self) -> datetime | None:
-        return None
+        if self.date_to is None:
+            return None
+        return start_of_day(self.date_to + ONE_DAY)

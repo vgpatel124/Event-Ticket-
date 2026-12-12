@@ -42,7 +42,7 @@ class BookingWorld:
 def build_world() -> BookingWorld:
     clock = FixedClock(UNIT_NOW)
     event_store = InMemoryEventRepository()
-    booking_store = InMemoryBookingRepository()
+    booking_store = InMemoryBookingRepository(event_store.bookings)
     transaction = FakeTransaction()
     service = BookingService(
         bookings=booking_store, events=event_store, clock=clock, transaction=transaction

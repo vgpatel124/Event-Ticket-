@@ -70,3 +70,6 @@ class BookingService:
 
     def list_bookings(self, user_id: int) -> list[Booking]:
         return self.bookings.find_by_user(user_id)
+
+    def cancel_booking(self, user_id: int, booking_id: int) -> Booking:
+        raise NotImplementedError

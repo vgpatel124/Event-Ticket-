@@ -44,3 +44,19 @@ class EventAlreadyStartedError(DomainError):
 
 class InvalidSeatCountError(DomainError):
     default_message = "Seats to add must be a whole number of at least 1."
+
+
+class BookingNotFoundError(DomainError):
+    default_message = "Booking not found."
+
+
+class NotBookingOwnerError(DomainError):
+    default_message = "Only the user who made this booking can cancel it."
+
+
+class BookingAlreadyCancelledError(DomainError):
+    default_message = "This booking is already cancelled."
+
+
+class EventHasBookingsError(DomainError):
+    default_message = "This event has confirmed bookings and cannot be deleted."

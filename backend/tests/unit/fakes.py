@@ -1,6 +1,7 @@
 from datetime import datetime
 
 from app.db.models import Booking, Event, User
+from app.domain.enums import BookingStatus
 from app.events.criteria import EventSearchCriteria
 
 
@@ -49,6 +50,13 @@ def matches(event: Event, criteria: EventSearchCriteria) -> bool:
 class InMemoryEventRepository:
     def __init__(self) -> None:
         self.events: list[Event] = []
+        self.bookings: list[Booking] = []
+
+    def has_confirmed_bookings(self, event_id: int) -> bool:
+        return any(
+            booking.event_id == event_id and booking.status == BookingStatus.CONFIRMED
+            for booking in self.bookings
+        )
 
     def find_by_id(self, event_id: int) -> Event | None:
         return next(
@@ -92,8 +100,19 @@ class InMemoryEventRepository:
 
 
 class InMemoryBookingRepository:
-    def __init__(self) -> None:
-        self.bookings: list[Booking] = []
+    def __init__(self, bookings: list[Booking] | None = None) -> None:
+        self.bookings: list[Booking] = [] if bookings is None else bookings
+
+    def find_by_id(self, booking_id: int) -> Booking | None:
+        return next((booking for booking in self.bookings if booking.id == booking_id), None)
+
+    def cancel(self, booking_id: int, cancelled_at: datetime) -> bool:
+        booking = self.find_by_id(booking_id)
+        if booking is None or booking.status != BookingStatus.CONFIRMED:
+            return False
+        booking.status = BookingStatus.CANCELLED
+        booking.cancelled_at = cancelled_at
+        return True
 
     def add(self, booking: Booking) -> Booking:
         booking.id = len(self.bookings) + 1

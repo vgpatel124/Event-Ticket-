@@ -28,3 +28,11 @@ class DuplicateEventCodeError(DomainError):
 
 class EventNotFoundError(DomainError):
     default_message = "Event not found."
+
+
+class InvalidTicketCountError(DomainError):
+    default_message = "Tickets must be a whole number of at least 1."
+
+
+class InsufficientSeatsError(DomainError):
+    default_message = "Not enough seats are available for this booking."

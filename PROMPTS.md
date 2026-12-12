@@ -1,0 +1,169 @@
+# AI Prompt Log
+
+> **Rule for this project:** every AI prompt used while building this project
+> must be logged here, in chronological order. This creates an honest, auditable
+> trail of how AI was used during the TDD kata. Record the prompt (verbatim or
+> closely paraphrased), the tool/model, and a one-line note on the outcome.
+> The raw chat transcripts are kept separately in `prompts/`.
+
+## How to add an entry
+
+Copy the template below to the bottom of the log for each new prompt.
+
+```
+### YYYY-MM-DD HH:MM - <short title>
+- **Tool/Model:** <e.g. Claude Code + Claude Opus 5.5>
+- **Prompt:**
+  > <the prompt text>
+- **Outcome:** <what changed / what you accepted or rejected>
+```
+
+---
+
+## Log
+
+### 2026-12-11 - Working agreement and Phase 0 repository setup
+- **Tool/Model:** Claude Code + Claude Opus 5.5
+- **Prompt:**
+  > Read CLAUDE.md, PLAN.md and REQUIREMENTS.md fully and follow them for the
+  > whole project. Do one phase at a time, in order, starting with Phase 0. At
+  > every COMMIT CHECKPOINT, stop and wait; when I reply "committed", continue
+  > with the next step of the same phase. At the end of each phase, show the
+  > PUSH CHECKPOINT and stop; when I reply "phase <N> committed" or "phase <N>
+  > pushed", start the next phase automatically. Never run git add, commit or
+  > push yourself. Phase 0 now: create .gitignore (Python, Node, .env, *.db,
+  > *.sqlite, htmlcov/, coverage/, tool caches, node_modules/, dist/,
+  > .DS_Store, .commit-msg.txt), create prompts/.gitkeep, check git, python3
+  > (3.12+), uv, node (20+) and npm and give install commands for anything
+  > missing, no backend or frontend code yet, write the commit message
+  > "chore: initial repository with project guidelines" with the co-author
+  > trailer to .commit-msg.txt, and end with "PHASE 0 COMPLETE" and the git
+  > init, remote, add, commit and push commands for me to run.
+- **Outcome:** `.gitignore` and `prompts/.gitkeep` created. Toolchain check
+  found everything installed except that the default Node was v18; advised
+  switching the nvm default to the installed v20. I ran the git commands
+  myself.
+
+### 2026-12-11 - Phase 1: backend scaffold
+- **Tool/Model:** Claude Code + Claude Opus 5.5
+- **Prompt:** (started by replying "phase 0 committed"; driven by the Phase 1
+  prompt in PLAN.md)
+  > Read CLAUDE.md and PLAN.md. Do Phase 1 only. Scaffold `backend/` with uv:
+  > FastAPI, SQLAlchemy 2.0, Alembic, pydantic-settings, PyJWT, bcrypt,
+  > pytest, pytest-cov, httpx, ruff, mypy. Create the folder layout from
+  > CLAUDE.md with empty modules, an app factory `create_app()`, Settings
+  > loaded from env with `.env.example`, a SQLite engine with
+  > `PRAGMA foreign_keys=ON`, a `Clock` protocol with `SystemClock` and
+  > `FixedClock`, and pytest fixtures that give each integration test a fresh
+  > temporary SQLite file and a TestClient with the clock overridable. Add one
+  > smoke test for `GET /api/health`. Configure ruff and mypy in pyproject.
+  > Give me exactly 2 COMMIT CHECKPOINTS. End with a PUSH CHECKPOINT.
+- **Outcome:** Scaffold, settings, SQLite engine with the foreign key pragma,
+  clock, fixtures and the health smoke test in place; ruff and mypy strict
+  clean. Smoke run confirmed `/api/health` and `/docs`. I committed with my
+  own messages and pushed after replying "phase 1 pushed".
+
+### 2026-12-11 - Phase 2: authentication (TDD)
+- **Tool/Model:** Claude Code + Claude Opus 5.5
+- **Prompt:** (started by replying "phase 1 pushed"; driven by the Phase 2
+  prompt in PLAN.md)
+  > Do Phase 2 from PLAN.md using strict TDD as described in CLAUDE.md. Work
+  > slice by slice (A to D). For each slice: write all of its failing tests,
+  > run them, show me the failures, give me one red COMMIT CHECKPOINT and
+  > wait; then implement the minimum, run the suite, give me one green COMMIT
+  > CHECKPOINT and wait. Stay within 8 commits. Unit-test AuthService with a
+  > fake UserRepository; integration-test the endpoints. Pause after slice B
+  > so I can review.
+- **Outcome:** Registration, login with JWT, protected routes, admin guard,
+  `GET /api/auth/me` and an idempotent admin seed script, each as a red and a
+  green commit. The seed script refuses to promote an existing normal user.
+  58 tests passing, 98% coverage.
+
+#### Follow-up - tighter rules in the planning docs
+- **Prompt:**
+  > Update CLAUDE.md, PLAN.md and REQUIREMENTS.md with these changes. Do not
+  > change any code yet. (1) Cancellation is atomic with a conditional UPDATE
+  > on status and a rowcount check, restoring seats only once. (2) Add a
+  > rollback test for a failure after seat deduction. (3) Concurrency tests:
+  > the primary one is deterministic (stale read rejected); at most one
+  > threaded test with busy_timeout. (4) DB CHECK constraints and indexes on
+  > bookings, with tests. (5) Event deletion: 409 with confirmed bookings,
+  > otherwise soft delete with deleted_at; archived events hidden. (6) Search
+  > semantics: case-insensitive partial name and venue, inclusive dates and
+  > prices, with boundary tests. (7) A RequestValidationError handler so all
+  > validation errors use the same error body. (8) Disable Book and Cancel
+  > buttons while a request is in flight. (9) README note on localStorage vs
+  > HttpOnly cookies. (10) Only tick REQUIREMENTS.md items when a test or
+  > file proves them. Keep every phase within the commit budget.
+- **Outcome:** All ten rules placed in the matching phases and slices. I
+  chose not to make a separate docs commit, so the changes went out with the
+  next green commit.
+
+#### Follow-up - slice C red commit
+- **Prompt:**
+  > this part not needed commit so i am going to skip so continue..
+- **Outcome:** Claude Code pointed out that CLAUDE.md keeps red and green as
+  separate commits and that skipping the red commit would hide the failing
+  tests from the history. I committed the red step after all.
+
+### 2026-12-12 - Phase 3: events CRUD (TDD)
+- **Tool/Model:** Claude Code + Claude Opus 5.5
+- **Prompt:** (started by replying "will do it latter" to the transcript
+  reminder; driven by the Phase 3 prompt in PLAN.md)
+  > Do Phase 3 from PLAN.md with strict TDD per CLAUDE.md. Create the Event
+  > model and Alembic migration first, with a chore COMMIT CHECKPOINT. Then go
+  > slice by slice (A to D), one red and one green checkpoint per slice.
+  > EventService depends on an EventRepository Protocol and the Clock. Use
+  > FixedClock in tests for the "upcoming" rule. Stay within 9 commits. Pause
+  > after slice B.
+- **Outcome:** Event model with CHECK constraints and a UTC datetime column
+  type, then create, list upcoming, get, update and soft delete. Archived
+  codes stay reserved so the unique constraint never turns into a 500.
+
+#### Follow-up - Claude commits and pushes from now on
+- **Prompt:**
+  > i am allowing you to do commit and push from now do not change anything
+  > on previous commit that i have made and commit should look like this short
+  > and simple and also mention something manually added by me so it not look
+  > like fully generated by AI
+- **Outcome:** From this point Claude Code ran `git commit` and `git push`
+  itself with short messages and the co-author trailer, and never rewrote
+  earlier commits. Commit bodies only credit me with things I actually did
+  (the rules I wrote in CLAUDE.md and PLAN.md, and my review decisions).
+
+### 2026-12-12 - Phase 4: search (TDD)
+- **Tool/Model:** Claude Code + Claude Opus 5.5
+- **Prompt:**
+  > Start Phase 4
+  (driven by the Phase 4 prompt in PLAN.md: put the filter building in the
+  repository behind an `EventSearchCriteria` value object, one red and one
+  green checkpoint per slice A to C, within 6 commits)
+- **Outcome:** `GET /api/events/search` with case-insensitive partial name
+  and venue (LIKE wildcards escaped), exact category, inclusive whole-day
+  date range and inclusive price range in cents; reversed ranges return 422.
+  Slice C's edge-case tests already passed on the earlier code, so it got a
+  single `test:` commit. 139 tests passing.
+
+### 2026-12-12 - Phase 5: bookings (TDD, in progress)
+- **Tool/Model:** Claude Code + Claude Opus 5.5
+- **Prompt:**
+  > Start Phase 5
+  (driven by the Phase 5 prompt in PLAN.md: BookingService depends on
+  BookingRepository, EventRepository and Clock; seat change and booking write
+  in one transaction; deterministic concurrency tests; pause after slices A,
+  C and E)
+- **Outcome so far:** Slice A: booking with a stored price snapshot, the
+  Booking model and migration with foreign keys, CHECK constraints and
+  indexes, and seats taken with a conditional UPDATE. Slice B: invalid ticket
+  counts, over-booking, sold-out, unknown and archived events rejected with
+  seats unchanged. 169 tests passing, 99% coverage.
+
+### 2026-12-12 - Prompt log for this project
+- **Tool/Model:** Claude Code + Claude Opus 5.5
+- **Prompt:**
+  > https://github.com/vgpatel124/car-dealership-inventory/blob/main/PROMPTS.md
+  > see how previously i have added prompts in prompts.md exactly same do for
+  > this project
+- **Outcome:** This file, in the same format as my earlier project, built
+  from this project's chat transcript. Em dashes in the template were
+  replaced with hyphens because CLAUDE.md bans em dashes in docs.

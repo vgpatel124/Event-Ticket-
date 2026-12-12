@@ -242,8 +242,10 @@ uv run pytest
 uv run pytest --cov=app --cov-report=term-missing --cov-report=html
 uv run ruff check . && uv run ruff format --check . && uv run mypy app
 
-# frontend
+# frontend (Node 20.19+, pinned in frontend/.nvmrc)
 cd frontend
+nvm use
+cp .env.example .env
 npm install
 npm run dev
 npm test

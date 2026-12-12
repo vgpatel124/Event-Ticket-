@@ -211,6 +211,19 @@ Copy the template below to the bottom of the log for each new prompt.
   bcrypt hash so timing does not reveal which emails exist; every router
   documents 422 with the error schema. 228 tests passing, 99% coverage.
 
+### 2026-12-12 - Phase 7: frontend
+- **Tool/Model:** Claude Code + Claude Opus 5.5
+- **Prompt:**
+  > Start Phase 7
+  (driven by the Phase 7 prompt in PLAN.md, one slice at a time, F1 to F6,
+  following the design direction in 7A and the UX list in 7B)
+- **Outcome (F1):** Vite + React + TypeScript app with Tailwind v4 design
+  tokens (brand violet, coral accent, ink neutrals, one colour per
+  category), self-hosted Inter and Bricolage Grotesque fonts, an accessible
+  app shell, and a typed API client that attaches the JWT, turns the
+  backend error body into an `ApiError` and reports 401s. Node 20 is pinned
+  in `.nvmrc` because Vite 8 no longer runs on Node 18.
+
 ### 2026-12-12 - Prompt log for this project
 - **Tool/Model:** Claude Code + Claude Opus 5.5
 - **Prompt:**

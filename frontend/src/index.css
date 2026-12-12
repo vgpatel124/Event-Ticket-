@@ -1,0 +1,111 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/bricolage-grotesque';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Bricolage Grotesque Variable', ui-sans-serif, system-ui, sans-serif;
+
+  --color-brand-50: #f5f2ff;
+  --color-brand-100: #ebe4ff;
+  --color-brand-200: #d6c9ff;
+  --color-brand-300: #b8a1ff;
+  --color-brand-400: #9670fb;
+  --color-brand-500: #7a46f1;
+  --color-brand-600: #6a2be0;
+  --color-brand-700: #5a21bf;
+  --color-brand-800: #4c1d95;
+  --color-brand-900: #2e1065;
+
+  --color-accent-300: #ffb8a3;
+  --color-accent-400: #ff9677;
+  --color-accent-500: #ff7a59;
+  --color-accent-600: #ec5a37;
+
+  --color-ink-50: #f8f7fb;
+  --color-ink-100: #efedf5;
+  --color-ink-200: #dedbe8;
+  --color-ink-300: #c2bdd2;
+  --color-ink-400: #9690ab;
+  --color-ink-500: #6f6987;
+  --color-ink-600: #545068;
+  --color-ink-700: #3c3950;
+  --color-ink-800: #26243a;
+  --color-ink-900: #17152a;
+  --color-ink-950: #0d0c1c;
+
+  --color-success-500: #16a34a;
+  --color-success-100: #dcfce7;
+  --color-warning-500: #d97706;
+  --color-warning-100: #fef3c7;
+  --color-danger-500: #dc2626;
+  --color-danger-100: #fee2e2;
+
+  --color-concert: #e11d74;
+  --color-conference: #2563eb;
+  --color-sports: #059669;
+  --color-theatre: #d97706;
+
+  --radius-ticket: 1.25rem;
+  --shadow-ticket: 0 1px 2px rgb(23 21 42 / 0.06), 0 8px 24px -12px rgb(76 29 149 / 0.35);
+  --shadow-lift: 0 2px 4px rgb(23 21 42 / 0.08), 0 18px 40px -16px rgb(76 29 149 / 0.45);
+
+  --animate-shimmer: shimmer 1.6s linear infinite;
+  --animate-pop-in: pop-in 180ms ease-out;
+}
+
+@keyframes shimmer {
+  from {
+    background-position: -200% 0;
+  }
+  to {
+    background-position: 200% 0;
+  }
+}
+
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+  }
+
+  html.dark {
+    color-scheme: dark;
+  }
+
+  body {
+    @apply bg-ink-50 font-sans text-ink-900 antialiased dark:bg-ink-950 dark:text-ink-50;
+  }
+
+  h1,
+  h2,
+  h3 {
+    @apply font-display tracking-tight;
+  }
+
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-brand-500;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

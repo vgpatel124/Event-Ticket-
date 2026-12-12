@@ -20,7 +20,7 @@ API_VERSION = "0.1.0"
 
 def create_app(settings: Settings | None = None) -> FastAPI:
     active_settings = settings or get_settings()
-    engine = create_db_engine(active_settings.database_url)
+    engine = create_db_engine(active_settings.database_url, active_settings.database_pool)
 
     @asynccontextmanager
     async def lifespan(application: FastAPI) -> AsyncIterator[None]:

@@ -1,3 +1,4 @@
+from enum import StrEnum
 from functools import lru_cache
 
 from pydantic import Field, field_validator
@@ -6,6 +7,11 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 MINIMUM_SECRET_LENGTH = 32
 POSTGRES_DRIVER_SCHEME = "postgresql+psycopg://"
 HOSTED_POSTGRES_SCHEMES = ("postgres://", "postgresql://")
+
+
+class DatabasePool(StrEnum):
+    PERSISTENT = "persistent"
+    SERVERLESS = "serverless"
 
 
 def use_psycopg_driver(url: str) -> str:
@@ -21,6 +27,11 @@ class Settings(BaseSettings):
     database_url: str = Field(
         default="sqlite:///./event_booking.db",
         description="SQLAlchemy URL: a SQLite file locally, PostgreSQL in production.",
+    )
+    database_pool: DatabasePool = Field(
+        default=DatabasePool.PERSISTENT,
+        description="PostgreSQL pooling: persistent keeps connections open, "
+        "serverless leaves pooling to the host.",
     )
     jwt_secret: str = Field(
         min_length=MINIMUM_SECRET_LENGTH,

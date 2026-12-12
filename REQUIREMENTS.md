@@ -22,15 +22,15 @@ Format: `- [x] requirement | proof: tests/integration/test_bookings.py::test_rej
 
 ## 3. Events endpoints (all protected)
 
-- [ ] `POST /api/events` adds a new event, admin only
-- [ ] `GET /api/events` lists all upcoming events
+- [x] `POST /api/events` adds a new event, admin only | proof: tests/integration/test_events_create.py::test_admin_creates_an_event_and_gets_201_with_every_field, ::test_normal_user_cannot_create_an_event, ::test_create_event_without_a_token_returns_401
+- [x] `GET /api/events` lists all upcoming events | proof: tests/integration/test_events_read.py::test_list_events_returns_upcoming_events_soonest_first, tests/unit/test_event_service_read.py::test_list_upcoming_excludes_an_event_starting_right_now
 - [ ] `GET /api/events/search` searches by name
 - [ ] `GET /api/events/search` searches by venue
 - [ ] `GET /api/events/search` searches by category
 - [ ] `GET /api/events/search` searches by date range
 - [ ] `GET /api/events/search` searches by price range
-- [ ] `PUT /api/events/:id` updates an event, admin only
-- [ ] `DELETE /api/events/:id` deletes an event, admin only
+- [x] `PUT /api/events/:id` updates an event, admin only | proof: tests/integration/test_events_update.py::test_admin_updates_an_event, ::test_normal_user_cannot_update_an_event, ::test_update_unknown_event_returns_404
+- [x] `DELETE /api/events/:id` deletes an event, admin only | proof: tests/integration/test_events_delete.py::test_admin_deletes_an_event_with_204_and_the_row_is_kept, ::test_normal_user_cannot_delete_an_event
 
 ## 4. Bookings endpoints (all protected)
 
@@ -42,21 +42,21 @@ Format: `- [x] requirement | proof: tests/integration/test_bookings.py::test_rej
 
 ## 5. Event data model
 
-- [ ] Unique ID
-- [ ] Event code
-- [ ] Name
-- [ ] Venue
-- [ ] Category (concert, conference, sports, theatre)
-- [ ] Date and time
-- [ ] Ticket price
-- [ ] Number of seats available
+- [x] Unique ID | proof: backend/app/db/models.py::Event, tests/integration/test_events_create.py::test_admin_creates_an_event_and_gets_201_with_every_field
+- [x] Event code | proof: backend/app/db/models.py::Event, tests/integration/test_events_create.py::test_admin_creates_an_event_and_gets_201_with_every_field
+- [x] Name | proof: backend/app/db/models.py::Event, tests/integration/test_events_create.py::test_admin_creates_an_event_and_gets_201_with_every_field
+- [x] Venue | proof: backend/app/db/models.py::Event, tests/integration/test_events_create.py::test_admin_creates_an_event_and_gets_201_with_every_field
+- [x] Category (concert, conference, sports, theatre) | proof: backend/app/db/models.py::Event, tests/integration/test_events_create.py::test_admin_creates_an_event_and_gets_201_with_every_field
+- [x] Date and time | proof: backend/app/db/models.py::Event, tests/integration/test_events_create.py::test_admin_creates_an_event_and_gets_201_with_every_field
+- [x] Ticket price | proof: backend/app/db/models.py::Event, tests/integration/test_events_create.py::test_admin_creates_an_event_and_gets_201_with_every_field
+- [x] Number of seats available | proof: backend/app/db/models.py::Event, tests/integration/test_events_create.py::test_admin_creates_an_event_and_gets_201_with_every_field
 
 ## 6. Business rules
 
 ### Unique event code
-- [ ] Two events cannot share an event code
-- [ ] Adding an event with an existing code is rejected with a clear error
-- [ ] Updating an event to an existing code is rejected with a clear error
+- [x] Two events cannot share an event code | proof: backend/app/db/models.py::Event (unique code), tests/integration/test_event_constraints.py::test_database_rejects_a_duplicate_event_code
+- [x] Adding an event with an existing code is rejected with a clear error | proof: tests/integration/test_events_create.py::test_create_event_with_an_existing_code_returns_409
+- [x] Updating an event to an existing code is rejected with a clear error | proof: tests/integration/test_events_update.py::test_update_to_a_code_used_by_another_event_returns_409
 
 ### Ticket count
 - [ ] Tickets must be a whole number (decimals rejected)

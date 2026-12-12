@@ -1,9 +1,10 @@
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import UTC, datetime
 
 from app.core.clock import Clock
 from app.db.models import Event
 from app.domain.enums import Category
+from app.domain.errors import DuplicateEventCodeError
 from app.events.repository import EventRepository
 
 
@@ -24,4 +25,19 @@ class EventService:
         self.clock = clock
 
     def create_event(self, details: EventDetails) -> Event:
-        raise NotImplementedError
+        if self.events.find_by_code(details.code) is not None:
+            raise DuplicateEventCodeError
+        now = self.clock.now()
+        event = Event(
+            code=details.code,
+            name=details.name,
+            venue=details.venue,
+            category=details.category,
+            starts_at=details.starts_at.astimezone(UTC),
+            ticket_price_cents=details.ticket_price_cents,
+            seats_available=details.seats_available,
+            created_at=now,
+            updated_at=now,
+            deleted_at=None,
+        )
+        return self.events.add(event)

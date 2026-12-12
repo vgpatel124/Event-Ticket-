@@ -10,6 +10,7 @@ from app.auth.router import router as auth_router
 from app.core.clock import SystemClock
 from app.core.config import Settings, get_settings
 from app.db.session import create_db_engine, create_session_factory
+from app.events.router import router as events_router
 
 API_PREFIX = "/api"
 API_TITLE = "Event Ticket Booking API"
@@ -38,4 +39,5 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     register_error_handlers(app)
     app.include_router(health_router, prefix=API_PREFIX)
     app.include_router(auth_router, prefix=API_PREFIX)
+    app.include_router(events_router, prefix=API_PREFIX)
     return app

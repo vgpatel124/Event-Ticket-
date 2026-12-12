@@ -9,6 +9,8 @@ from app.core.clock import Clock
 from app.core.config import Settings
 from app.core.security import BcryptPasswordHasher, PasswordHasher
 from app.core.tokens import JwtTokenService
+from app.events.repository import EventRepository, SqlAlchemyEventRepository
+from app.events.service import EventService
 from app.users.repository import SqlAlchemyUserRepository, UserRepository
 
 
@@ -55,3 +57,14 @@ def get_auth_service(
     tokens: Annotated[JwtTokenService, Depends(get_token_service)],
 ) -> AuthService:
     return AuthService(users=users, hasher=hasher, tokens=tokens)
+
+
+def get_event_repository(session: Annotated[Session, Depends(get_session)]) -> EventRepository:
+    return SqlAlchemyEventRepository(session)
+
+
+def get_event_service(
+    events: Annotated[EventRepository, Depends(get_event_repository)],
+    clock: Annotated[Clock, Depends(get_clock)],
+) -> EventService:
+    return EventService(events=events, clock=clock)

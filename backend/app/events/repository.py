@@ -1,5 +1,6 @@
 from typing import Protocol
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.db.models import Event
@@ -16,7 +17,9 @@ class SqlAlchemyEventRepository:
         self.session = session
 
     def find_by_code(self, code: str) -> Event | None:
-        raise NotImplementedError
+        return self.session.scalars(select(Event).where(Event.code == code)).one_or_none()
 
     def add(self, event: Event) -> Event:
-        raise NotImplementedError
+        self.session.add(event)
+        self.session.commit()
+        return event

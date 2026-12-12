@@ -6,6 +6,7 @@ from pydantic import BaseModel, Field
 from app.domain.errors import (
     AdminRequiredError,
     DomainError,
+    DuplicateEventCodeError,
     EmailAlreadyRegisteredError,
     InvalidCredentialsError,
     InvalidTokenError,
@@ -19,6 +20,7 @@ ERROR_RESPONSES: dict[type[DomainError], tuple[int, str]] = {
     InvalidCredentialsError: (status.HTTP_401_UNAUTHORIZED, "INVALID_CREDENTIALS"),
     InvalidTokenError: (status.HTTP_401_UNAUTHORIZED, "INVALID_TOKEN"),
     AdminRequiredError: (status.HTTP_403_FORBIDDEN, "ADMIN_REQUIRED"),
+    DuplicateEventCodeError: (status.HTTP_409_CONFLICT, "DUPLICATE_EVENT_CODE"),
 }
 
 ERROR_HEADERS: dict[type[DomainError], dict[str, str]] = {

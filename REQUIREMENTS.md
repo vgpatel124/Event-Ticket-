@@ -9,7 +9,7 @@ Format: `- [x] requirement | proof: tests/integration/test_bookings.py::test_rej
 ## 1. Backend: technology and database
 
 - [x] Backend built with Python + FastAPI (one of the allowed stacks) | proof: backend/app/main.py::create_app, tests/integration/test_health.py::test_health_endpoint_reports_ok
-- [x] Connects to a real database (SQLite file). App does not use an in-memory database | proof: backend/app/core/config.py (database_url defaults to sqlite:///./event_booking.db), backend/.env.example, tests/integration/test_database.py::test_every_connection_enforces_foreign_keys
+- [x] Connects to a real database (SQLite file). App does not use an in-memory database | proof: backend/app/core/config.py (SQLite file by default locally), live app on Neon PostgreSQL via DATABASE_URL; tests/conftest.py uses a temp SQLite file or a fresh Postgres database per test
 - [x] RESTful API design (resource URLs, correct HTTP methods and status codes) | proof: backend/app/*/router.py (resource paths, POST 201, DELETE 204, 4xx per CLAUDE.md table), tests/unit/test_error_mapping.py, tests/integration/test_hardening.py
 
 ## 2. Authentication
@@ -148,7 +148,7 @@ Format: `- [x] requirement | proof: tests/integration/test_bookings.py::test_rej
 - [x] Any 401 logs the user out | proof: session.test.tsx 'logs out when any API call returns 401', frontend/src/api/client.test.ts
 - [x] Logout clears cached data; cross-tab logout works | proof: session.test.tsx 'logout clears the user from the screen and storage' and 'logs out when another tab logs out'
 - [x] Search filters kept in the URL (refresh, share, back/forward work) | proof: EventsPage.test.tsx 'searches with the filters from the URL' and 'restores the previous filters on browser back'
-- [ ] Refreshing any route works in the deployed app (SPA rewrites)
+- [x] Refreshing any route works in the deployed app (SPA rewrites) | proof: frontend/vercel.json rewrites; https://encore-olive-omega.vercel.app/admin/events returns 200 on a direct load
 - [x] 404 and 403 pages | proof: frontend/src/app/pages/NotFoundPage.tsx, ForbiddenPage.tsx, routing.test.tsx
 
 ## 10. Design (graded: creativity, visual appeal, responsiveness, UX)
@@ -209,12 +209,12 @@ Format: `- [x] requirement | proof: tests/integration/test_bookings.py::test_rej
 - [ ] `prompts/` includes every session used on the assessment (including the planning chat)
 - [ ] `prompts/` not summarised, edited or converted; only credentials, personal info and local file paths redacted
 - [ ] If a tool cannot export, a complete pasted copy of each conversation, with the tool named
-- [ ] Live deployed app link (optional, brownie points)
+- [x] Live deployed app link (optional, brownie points) | proof: https://encore-olive-omega.vercel.app (API https://encore-api-xi.vercel.app), README Live demo
 
 ## 16. Extras they flagged as standing out
 
-- [ ] Live deployment
-- [ ] CI/CD pipeline (GitHub Actions: lint, type check, tests, coverage, build, deploy) | partial: CI is green on main (lint, types, tests, coverage, build, Docker image); deploy job exists in .github/workflows/deploy.yml but is skipped until FLY_API_TOKEN is set
+- [x] Live deployment | proof: both Vercel projects live, Neon Postgres migrated and seeded; steps in docs/DEPLOYMENT.md
+- [ ] CI/CD pipeline (GitHub Actions: lint, type check, tests, coverage, build, deploy) | partial: CI is green (lint, types, tests with coverage on SQLite and PostgreSQL, build, Docker image); deploys to Vercel are run from the CLI, not yet triggered by pushes
 - [x] Clear folder structure | proof: README.md folder tree
 - [x] Well-organised, clean code | proof: CI lint and type checks, layered backend, feature folders on the frontend
 - [x] SOLID principles | proof: README.md Backend layers, backend/app/api/deps.py

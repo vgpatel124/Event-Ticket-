@@ -6,7 +6,7 @@ Instructions for Claude Code in this repository. Read this fully before every ta
 
 Event Ticket Booking System, built as the Incubyte TDD kata. Monorepo:
 
-- `backend/`: Python 3.12, FastAPI, SQLAlchemy 2.0 (typed ORM), Alembic migrations, SQLite (file based), Pydantic v2, pydantic-settings, PyJWT, bcrypt. Tests: pytest, pytest-cov, FastAPI TestClient (httpx). Tooling: uv, ruff (lint + format), mypy.
+- `backend/`: Python 3.12, FastAPI, SQLAlchemy 2.0 (typed ORM), Alembic migrations, SQLite (file based) locally and PostgreSQL (Neon) in production, Pydantic v2, pydantic-settings, PyJWT, bcrypt. Tests: pytest, pytest-cov, FastAPI TestClient (httpx). Tooling: uv, ruff (lint + format), mypy.
 - `frontend/`: React + TypeScript (Vite), Tailwind CSS, React Router, TanStack Query. Tests: Vitest, React Testing Library, MSW.
 - `.github/workflows/ci.yml`: lint, type check, test with coverage, build, on every push and PR.
 - `prompts/`: raw AI chat history for the assessment. Never touch it.
@@ -97,7 +97,7 @@ The body must state what the AI actually did in that commit. Never omit the trai
 - Never copy code from other repositories or published kata solutions.
 - Never commit secrets. Settings come from environment variables via pydantic-settings; keep `.env.example` current and `.env` gitignored.
 - Never edit, summarise, move or delete anything in `prompts/`.
-- Never use an in-memory database for the running app. The app uses a SQLite file. Unit tests may use in-memory fakes of repositories; integration tests use a temporary SQLite file per test.
+- Never use an in-memory database for the running app. Locally the app uses a SQLite file; the deployed app uses PostgreSQL on Neon (Vercel functions cannot keep a file). Unit tests may use in-memory fakes of repositories; integration tests use a temporary SQLite file per test, or a fresh PostgreSQL database per test when `TEST_DATABASE_URL` is set. Keep every query portable across both.
 - Never use em dashes in documentation or README text.
 
 ## Backend architecture (SOLID)
@@ -140,7 +140,7 @@ Rules:
 - **Atomic cancellation**: flip the status with a conditional update (`UPDATE bookings SET status = 'cancelled', cancelled_at = :now WHERE id = :id AND status = 'confirmed'`), check `rowcount`, and return the seats only when exactly 1 row changed, all in one transaction. Cancelling the same booking twice returns the seats once.
 - **Event deletion**: `DELETE /api/events/{id}` returns 409 when the event has confirmed bookings. Otherwise it soft-deletes by setting `deleted_at`, so booking history is kept. Archived events are hidden from list, search and get-by-id (404).
 - **Search semantics**: `name` and `venue` are case-insensitive partial matches. `date_from` and `date_to` are inclusive dates (UTC); `date_to` covers the whole day. `min_price` and `max_price` are inclusive. Empty parameters mean "no filter". `date_from > date_to` or `min_price > max_price` is a validation error.
-- **SQLite specifics**: enable `PRAGMA foreign_keys=ON` on every connection (SQLite ignores FKs otherwise). Add a unique constraint on `events.code` and on `users.email`, and also check in the service for a clean error. Set a `busy_timeout` on every connection so concurrent writers wait instead of failing at once.
+- **SQLite specifics** (only on SQLite connections): enable `PRAGMA foreign_keys=ON` on every connection (SQLite ignores FKs otherwise). Add a unique constraint on `events.code` and on `users.email`, and also check in the service for a clean error. Set a `busy_timeout` on every connection so concurrent writers wait instead of failing at once.
 - **Database integrity**: the database enforces the rules too, not only the service. CHECK constraints: `seats_available >= 0`, `ticket_price_cents >= 0`, `tickets >= 1`, `total_price_cents >= 0`. Indexes on `bookings.user_id` and `bookings.event_id`. Integration tests prove the constraints and foreign keys are enforced.
 - **Auth**: passwords hashed with bcrypt. JWT (HS256) with `sub` = user id and `role`. Registration always creates role `user`; admins come only from `scripts/seed_admin.py` using env vars, or locally from `scripts/seed_demo.py` (test accounts documented in README). Dependencies: `get_current_user`, `require_admin`.
 - Use type hints everywhere; mypy must pass.

@@ -313,6 +313,29 @@ Copy the template below to the bottom of the log for each new prompt.
   side"; production still seeds its admin only from environment secrets.
   233 backend tests passing.
 
+### 2026-12-12 - Deploying on Vercel only
+- **Tool/Model:** Claude Code + Claude Opus 5.5
+- **Prompts:**
+  > help me deploy it on fly.io and vercel
+
+  > i have account on vercel: https://vercel.com/vgpatel124-4101s-projects
+
+  > i am not able to do with fly.io so we need to go only with vercel so for
+  > that if we need to change database to sqllite to postgresql then do it or
+  > any other way is there then do it but only with vercel
+
+  > how to logged in in vercel cli
+- **Outcome:** Production moved to PostgreSQL on Neon (Vercel cannot keep a
+  SQLite file); local development and tests stay on SQLite. Built red then
+  green: hosted `postgres://` URLs converted to psycopg, SQLite pragmas only
+  on SQLite, a portable duplicate code check, and `TEST_DATABASE_URL` to run
+  every test on a fresh Postgres database (235 pass on Postgres, also in a
+  new CI job). Backend added as a Vercel Python function, Fly.io files
+  removed. I logged in to the Vercel CLI and accepted Neon's terms myself;
+  Claude created both projects, set the secrets, migrated and seeded Neon,
+  fixed the frontend output folder, set CORS and checked the live API. Live
+  at https://encore-olive-omega.vercel.app with the demo accounts.
+
 ### 2026-12-12 - Prompt log for this project
 - **Tool/Model:** Claude Code + Claude Opus 5.5
 - **Prompt:**

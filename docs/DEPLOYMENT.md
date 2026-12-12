@@ -1,78 +1,97 @@
 # Deployment
 
-The backend runs on Fly.io as a Docker container with a persistent volume for the SQLite file. The frontend runs on Vercel. GitHub Actions deploys the backend only after CI passes on `main`; Vercel deploys the frontend from its own GitHub integration.
+Everything runs on Vercel, as two projects in the same Vercel account:
 
-No secret is stored in this repository. Every secret below is set in the host's dashboard or CLI.
+| Vercel project | Folder | What it is | Live URL |
+|---|---|---|---|
+| `encore-api` | `backend/` | FastAPI as a Python serverless function | https://encore-api-xi.vercel.app |
+| `encore` | `frontend/` | Vite build served as a static site | https://encore-olive-omega.vercel.app |
 
-## 1. Backend on Fly.io
+The database is PostgreSQL on Neon, added from the Vercel Marketplace and connected to `encore-api`. Vercel functions cannot keep a SQLite file between requests, which is why production uses Postgres while local development uses SQLite.
 
-Install the CLI and log in:
+No secret is stored in this repository. Every secret lives in the Vercel project settings.
 
-```bash
-brew install flyctl
-fly auth login
-```
+## How the backend runs on Vercel
 
-Create the app from the `backend` folder. Pick your own app name if `encore-event-booking-api` is taken, and update `app` in `backend/fly.toml` to match.
+- `backend/api/index.py` creates the FastAPI app.
+- `backend/vercel.json` rewrites every path to that function, so `/api/events`, `/docs` and the rest all reach FastAPI.
+- `backend/requirements.txt` lists the runtime dependencies for Vercel. It is generated from `uv.lock`, and CI fails if the two drift apart. Regenerate it after changing dependencies:
 
-```bash
-cd backend
-fly launch --no-deploy --copy-config
-```
+  ```bash
+  cd backend
+  uv export --no-dev --no-hashes --no-emit-project --no-header --no-annotate --format requirements-txt -o requirements.txt
+  ```
 
-Create the volume that keeps the SQLite database across deploys and restarts. It must be in the same region as `primary_region` in `fly.toml`.
+- `backend/.vercelignore` keeps tests, the virtual environment, local databases and `.env` files out of the upload.
 
-```bash
-fly volumes create booking_data --region lhr --size 1
-```
+## Environment variables
 
-Set the secrets:
+`encore-api` (backend):
 
-| Secret | What it is | Example |
+| Variable | Set by | Purpose |
 |---|---|---|
-| `JWT_SECRET` | Key that signs login tokens. At least 32 random characters. | `openssl rand -hex 32` |
-| `CORS_ORIGINS` | JSON list of frontend origins allowed to call the API. | `["https://your-app.vercel.app"]` |
-| `ADMIN_EMAIL` | Email of the admin created on every start if missing. | `admin@yourdomain.com` |
-| `ADMIN_PASSWORD` | Password for that admin. | a strong password |
-| `ADMIN_NAME` | Optional display name for the admin. | `Administrator` |
+| `DATABASE_URL` | Neon integration | Pooled Postgres URL used by the app |
+| `DATABASE_URL_UNPOOLED` | Neon integration | Direct Postgres URL, used for migrations |
+| `JWT_SECRET` | you, as a sensitive variable | Signs login tokens. Generate with `openssl rand -hex 32` |
+| `CORS_ORIGINS` | you | `["https://encore-olive-omega.vercel.app"]` |
 
-```bash
-fly secrets set JWT_SECRET="$(openssl rand -hex 32)" \
-  CORS_ORIGINS='["https://your-app.vercel.app"]' \
-  ADMIN_EMAIL="admin@yourdomain.com" \
-  ADMIN_PASSWORD="choose-a-strong-password"
-```
+`encore` (frontend):
 
-Deploy once by hand to check everything works:
+| Variable | Purpose |
+|---|---|
+| `VITE_API_URL` | `https://encore-api-xi.vercel.app`, read at build time |
 
-```bash
-fly deploy
-curl https://encore-event-booking-api.fly.dev/api/health
-```
+## First deployment, step by step
 
-On every start the container runs `alembic upgrade head`, then `python -m scripts.seed_admin` (only when `ADMIN_EMAIL` and `ADMIN_PASSWORD` are set), then uvicorn.
+These are the steps used for the live demo. The Vercel CLI runs on Node 20 (`nvm use 20`).
 
-### Automatic deploys from GitHub
+1. Log in: `vercel login`.
+2. Backend project:
+   ```bash
+   cd backend
+   vercel project add encore-api
+   vercel link --yes --project encore-api
+   openssl rand -hex 32 | tr -d '\n' | vercel env add JWT_SECRET production
+   ```
+3. Database: run `vercel integration add neon` in `backend/` (or in the dashboard: **Storage, Create Database, Neon**) and connect it to `encore-api`. Accepting Neon's terms is a step you do yourself.
+4. Create the tables and the demo data from your machine. Sensitive variables are pulled as blanks, so give the scripts any local `JWT_SECRET`; they do not sign tokens.
+   ```bash
+   vercel env pull /tmp/encore.env --environment=production --yes
+   set -a; source /tmp/encore.env; set +a
+   export DATABASE_URL="$DATABASE_URL_UNPOOLED" JWT_SECRET=local-only-secret-for-migrations-0123456789
+   uv run alembic upgrade head
+   uv run python -m scripts.seed_demo
+   rm /tmp/encore.env
+   ```
+5. Deploy the backend: `vercel deploy --prod`. Check `https://<backend>/api/health`.
+6. Frontend project:
+   ```bash
+   cd ../frontend
+   vercel project add encore
+   vercel link --yes --project encore
+   printf 'https://encore-api-xi.vercel.app' | vercel env add VITE_API_URL production
+   vercel deploy --prod
+   ```
+   `frontend/vercel.json` sets the Vite output folder and rewrites every path to `index.html`, so refreshing `/bookings` or `/admin/events` works.
+7. Allow the frontend in the backend and redeploy it:
+   ```bash
+   cd ../backend
+   printf '["https://encore-olive-omega.vercel.app"]' | vercel env add CORS_ORIGINS production
+   vercel deploy --prod
+   ```
 
-Create a deploy token and save it as a GitHub Actions secret named `FLY_API_TOKEN` (repository Settings, Secrets and variables, Actions):
+## Later deployments
 
-```bash
-fly tokens create deploy -x 999999h
-```
+- Backend code change: `cd backend && vercel deploy --prod`.
+- New migration: run step 4 again (without the seed if you do not want it), then deploy.
+- Frontend change: `cd frontend && vercel deploy --prod`.
 
-From then on, `.github/workflows/deploy.yml` deploys the backend after the CI workflow succeeds on `main`. Without the secret the deploy job is skipped, so CI still passes.
+To deploy automatically on every push instead, connect the GitHub repository to both projects in the Vercel dashboard (**Settings, Git**), with Root Directory `backend` and `frontend` respectively.
 
-## 2. Frontend on Vercel
+## Private admin instead of the public demo admin
 
-1. Import the GitHub repository in Vercel.
-2. Set **Root Directory** to `frontend`. Vercel detects Vite and uses `npm run build` with output `dist`.
-3. Add the environment variable `VITE_API_URL` with the backend URL, for example `https://encore-event-booking-api.fly.dev`.
-4. Deploy. `frontend/vercel.json` rewrites every path to `index.html`, so refreshing `/bookings` or `/admin/events` works.
+The live demo uses the public test accounts on purpose, so reviewers can try the admin side. For a real deployment, skip `scripts.seed_demo` and run `scripts.seed_admin` with your own `ADMIN_EMAIL` and `ADMIN_PASSWORD` instead.
 
-Then put the Vercel URL into the backend's `CORS_ORIGINS` secret (step 1) if you did not know it yet.
+## Other hosts
 
-Netlify works too: `frontend/public/_redirects` does the same rewrite there.
-
-## 3. Demo data
-
-Log in with the admin account and create a few events from **Admin, New event**, or register a demo user. Put demo-only credentials in the README so reviewers can log in.
+`backend/Dockerfile` builds a container that runs migrations, seeds the admin from `ADMIN_EMAIL` and `ADMIN_PASSWORD`, and starts uvicorn. CI builds it and checks `/api/health`, so it works on any container host if Vercel is ever replaced.

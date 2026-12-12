@@ -40,11 +40,12 @@ A full stack ticket booking app built test first for the Incubyte TDD kata. User
 
 | | URL |
 |---|---|
-| Frontend (Vercel) | _to be added after deployment_ |
-| Backend API (Fly.io) | _to be added after deployment_ |
-| API docs (Swagger UI) | `<backend URL>/docs` |
+| Frontend (Vercel) | https://encore-olive-omega.vercel.app |
+| Backend API (Vercel serverless function) | https://encore-api-xi.vercel.app |
+| API docs (Swagger UI) | https://encore-api-xi.vercel.app/docs |
+| Database | PostgreSQL on Neon, connected through the Vercel Marketplace |
 
-Accounts for the deployed demo: _to be added after deployment_. For a local copy, see [Test accounts](#test-accounts).
+The live demo is seeded with the same [test accounts](#test-accounts) and six sample events, so reviewers can log in straight away: `admin@encore.test` / `Admin123!` for the admin side, `user@encore.test` / `User123!` as a normal user. They are demo data only. Anyone who reads this README can use the admin account on the live demo, so treat its data as public and disposable.
 
 How to deploy: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
@@ -52,11 +53,11 @@ How to deploy: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
 | Layer | Tools |
 |---|---|
-| Backend | Python 3.12, FastAPI, SQLAlchemy 2.0 (typed ORM), Alembic, SQLite file database, Pydantic v2, pydantic-settings, PyJWT, bcrypt |
+| Backend | Python 3.12, FastAPI, SQLAlchemy 2.0 (typed ORM), Alembic, SQLite file locally and PostgreSQL in production (psycopg 3), Pydantic v2, pydantic-settings, PyJWT, bcrypt |
 | Backend tests and tooling | pytest, pytest-cov, FastAPI TestClient, uv, ruff, mypy |
 | Frontend | React 19, TypeScript, Vite, Tailwind CSS v4, React Router v7, TanStack Query v5 |
 | Frontend tests and tooling | Vitest, React Testing Library, MSW, oxlint |
-| Delivery | GitHub Actions CI, Docker, Fly.io (backend with a volume for SQLite), Vercel (frontend) |
+| Delivery | GitHub Actions CI, Vercel (backend as a Python serverless function, frontend as a static site), Neon PostgreSQL, Docker image for any container host |
 
 ### Backend layers
 
@@ -67,7 +68,7 @@ flowchart LR
     Service -->|Protocol| RepoP["Repository protocols"]
     Service -->|Protocol| Clock["Clock"]
     RepoP -.implemented by.-> Repo["SQLAlchemy repositories"]
-    Repo --> DB[("SQLite file")]
+    Repo --> DB[("SQLite file locally<br/>PostgreSQL in production")]
     Service -->|raises| Errors["Domain errors"]
     Errors --> Handlers["error_handlers.py<br/>one place maps errors to HTTP"]
 ```
@@ -81,7 +82,7 @@ backend/
   app/
     main.py            create_app(), routers, exception handlers, CORS
     core/              config, password hashing, JWT, clock, transactions
-    db/                base, session (SQLite pragmas), models
+    db/                base, session (SQLite pragmas or Postgres pool), models
     domain/            errors and enums
     auth/ events/ bookings/ users/
                        router.py, service.py, schemas.py, repository.py per feature
@@ -89,7 +90,7 @@ backend/
   alembic/             migrations
   scripts/             seed_admin.py, seed_demo.py, start.sh
   tests/unit/          services with fakes
-  tests/integration/   HTTP tests against a temporary SQLite file
+  tests/integration/   HTTP tests against a temporary SQLite file, or a fresh Postgres database
 frontend/
   src/api/             typed API client, error type
   src/app/             routes, providers, query client, status pages
@@ -110,7 +111,7 @@ frontend/
 - **Database integrity.** CHECK constraints (`seats_available >= 0`, `ticket_price_cents >= 0`, `tickets >= 1`, `total_price_cents >= 0`), foreign keys (`PRAGMA foreign_keys=ON` on every connection), unique `events.code` and `users.email`, and indexes on `bookings.user_id` and `bookings.event_id`. Integration tests insert bad rows directly and prove the database rejects them.
 - **Injected clock.** Services never call `datetime.now()`. "Has this event started?" is decided by an injected `Clock`, so time rules are deterministic in tests. All times are stored and returned in UTC; the frontend shows them in the user's local time.
 - **Search semantics.** `name` and `venue` are case-insensitive partial matches. `date_from` and `date_to` are inclusive UTC dates, and `date_to` covers the whole day. `min_price` and `max_price` are inclusive cents. Empty values mean no filter. `date_from > date_to` or `min_price > max_price` returns 422. `/api/events/search` is declared before `/api/events/{id}`, and a test proves "search" is never read as an id.
-- **Why SQLite.** The kata asks for a real database without extra infrastructure. A single SQLite file with foreign keys switched on, `busy_timeout` for concurrent writers and the conditional updates above is enough for this scale. On Fly.io the file lives on a persistent volume. Moving to PostgreSQL only needs a new `DATABASE_URL` and driver, because all SQL goes through SQLAlchemy.
+- **SQLite locally, PostgreSQL in production.** Locally and in most tests the app uses a SQLite file: no extra infrastructure, with foreign keys switched on and `busy_timeout` for concurrent writers. Vercel functions cannot keep a file between requests, so the live app uses PostgreSQL on Neon. All SQL goes through SQLAlchemy, so the same code runs on both; `DATABASE_URL` decides which. Hosted `postgres://` URLs are converted to the psycopg driver automatically. Setting `TEST_DATABASE_URL` runs the whole test suite against Postgres, one fresh database per test, and CI does this on every push.
 - **Admins are never created through the API.** Registration always creates role `user`. Admins come from `scripts/seed_admin.py` (production, using environment variables) or `scripts/seed_demo.py` (local test accounts). Both are idempotent.
 
 ## Local setup
@@ -182,7 +183,7 @@ Backend (`backend/.env`, read by pydantic-settings):
 
 | Variable | Required | Default | Purpose |
 |---|---|---|---|
-| `DATABASE_URL` | no | `sqlite:///./event_booking.db` | SQLite file location |
+| `DATABASE_URL` | no | `sqlite:///./event_booking.db` | A SQLite file locally, or a PostgreSQL URL (`postgres://...` from Neon works as is) |
 | `JWT_SECRET` | yes | none | Key that signs tokens, at least 32 random characters |
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | no | `60` | Token lifetime; the frontend logs out automatically when it ends |
 | `CORS_ORIGINS` | no | `["http://localhost:5173"]` | JSON list of allowed frontend origins |
@@ -290,7 +291,7 @@ Statements   : 96.95% ( 701/723 )
 Branches     : 93.46% ( 372/398 )
 ```
 
-CI (`.github/workflows/ci.yml`) runs on every push and pull request: ruff, ruff format, mypy, a migration drift check and pytest with a 90% coverage gate for the backend; oxlint, Vitest with coverage and the production build for the frontend; and a Docker job that builds the backend image and checks `/api/health`.
+CI (`.github/workflows/ci.yml`) runs on every push and pull request: ruff, ruff format, mypy, a migration drift check and pytest with a 90% coverage gate for the backend; the same migrations and tests again on PostgreSQL 16; oxlint, Vitest with coverage and the production build for the frontend; and a Docker job that builds the backend image and checks `/api/health`.
 
 ### TDD in the history
 
@@ -320,7 +321,8 @@ The frontend followed the same pattern per slice (F2 to F5).
 - The admin table lists upcoming events only, the same as the public list.
 - Because cancellation is owner only, an event with confirmed bookings cannot be deleted by an admin until those bookings are cancelled.
 - Prices are shown in US dollars; there is no multi-currency support.
-- SQLite suits a single backend instance. Scaling out would need PostgreSQL.
+- The live backend runs as Vercel serverless functions, so the first request after a quiet period is slower while a function starts.
+- Deploys to Vercel are run from the CLI (see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)); they are not triggered by GitHub pushes yet.
 
 ## My AI Usage
 

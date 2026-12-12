@@ -1,14 +1,14 @@
 # Test report
 
-Generated on 12 December 2026 from commit `50550b7` on `main`. The same commands run in CI on every push and pull request (`.github/workflows/ci.yml`), and CI fails if backend coverage drops below 90%.
+Generated on 12 December 2026 from commit `6260127` on `main`. The same commands run in CI on every push and pull request (`.github/workflows/ci.yml`), and CI fails if backend coverage drops below 90%.
 
 ## Summary
 
 | Suite | Tests | Result | Coverage |
 |---|---|---|---|
 | Backend unit (services with in-memory fakes and a fake clock) | 85 | all passed | |
-| Backend integration (HTTP via TestClient, temp SQLite file per test) | 143 | all passed | |
-| **Backend total** | **228** | **all passed** | **99% statements and branches** |
+| Backend integration (HTTP via TestClient, temp SQLite file per test) | 148 | all passed | |
+| **Backend total** | **233** | **all passed** | **99% statements and branches** |
 | **Frontend** (Vitest, React Testing Library, MSW) | **108** | **all passed** | **96.95% statements, 93.46% branches** |
 
 ## Backend
@@ -19,7 +19,7 @@ uv run pytest --cov=app --cov=scripts --cov-report=term-missing
 ```
 
 ```
-228 passed, 1 warning in 9.11s
+233 passed, 1 warning in 9.25s
 
 Name                         Stmts   Miss Branch BrPart  Cover   Missing
 ------------------------------------------------------------------------
@@ -53,13 +53,14 @@ app/events/service.py           66      0     10      0   100%
 app/main.py                     33      0      0      0   100%
 app/users/repository.py         16      0      0      0   100%
 scripts/seed_admin.py           36      2      4      1    92%   51, 55
+scripts/seed_demo.py            68      5      4      1    92%   104-106, 114, 118
 ------------------------------------------------------------------------
-TOTAL                          894      5     88      1    99%
+TOTAL                          962     10     92      2    99%
 ```
 
 The one warning comes from Starlette's TestClient about a future `httpx` change and does not affect results.
 
-The uncovered lines are the production database session factory (tests swap in their own), the `get_settings` cache helper, and the command-line entry point of the seed script (its logic is tested through its function).
+The uncovered lines are the production database session factory (tests swap in their own), the `get_settings` cache helper, the command-line entry points of the two seed scripts (their logic is tested through their `run` functions), and the demo seed's message when the demo admin email already belongs to a normal user.
 
 ### What the backend tests prove
 
@@ -68,6 +69,7 @@ The uncovered lines are the production database session factory (tests swap in t
 | Registration, login, JWT, current user, admin guard | `unit/test_auth_service_*.py`, `unit/test_token_service.py`, `integration/test_auth_*.py`, `integration/test_admin_guard.py` |
 | Login timing does not reveal whether an email exists | `unit/test_auth_service_timing.py` |
 | Admin seed is idempotent | `integration/test_seed_admin.py` |
+| Demo seed: test admin and user can log in, passwords hashed, sample events, safe to re-run | `integration/test_seed_demo.py` |
 | Event create, read, update, soft delete, add seats | `unit/test_event_service_*.py`, `integration/test_events_*.py` |
 | Search by name, venue, category, date range, price range, combined, edge cases, `/search` route order | `integration/test_events_search_text.py`, `test_events_search_ranges.py`, `test_events_search_edges.py` |
 | Booking, price snapshot, invalid counts, sold out, past events | `unit/test_booking_service_*.py`, `integration/test_bookings_create.py`, `test_bookings_rejections.py` |

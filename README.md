@@ -44,12 +44,7 @@ A full stack ticket booking app built test first for the Incubyte TDD kata. User
 | Backend API (Fly.io) | _to be added after deployment_ |
 | API docs (Swagger UI) | `<backend URL>/docs` |
 
-Demo accounts (demo data only, safe to share):
-
-| Role | Email | Password |
-|---|---|---|
-| Admin | _to be added after deployment_ | _to be added after deployment_ |
-| User | register a new account, or use _to be added after deployment_ | |
+Accounts for the deployed demo: _to be added after deployment_. For a local copy, see [Test accounts](#test-accounts).
 
 How to deploy: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
@@ -92,7 +87,7 @@ backend/
                        router.py, service.py, schemas.py, repository.py per feature
     api/               dependency wiring, error handlers, health check
   alembic/             migrations
-  scripts/             seed_admin.py, start.sh
+  scripts/             seed_admin.py, seed_demo.py, start.sh
   tests/unit/          services with fakes
   tests/integration/   HTTP tests against a temporary SQLite file
 frontend/
@@ -116,7 +111,7 @@ frontend/
 - **Injected clock.** Services never call `datetime.now()`. "Has this event started?" is decided by an injected `Clock`, so time rules are deterministic in tests. All times are stored and returned in UTC; the frontend shows them in the user's local time.
 - **Search semantics.** `name` and `venue` are case-insensitive partial matches. `date_from` and `date_to` are inclusive UTC dates, and `date_to` covers the whole day. `min_price` and `max_price` are inclusive cents. Empty values mean no filter. `date_from > date_to` or `min_price > max_price` returns 422. `/api/events/search` is declared before `/api/events/{id}`, and a test proves "search" is never read as an id.
 - **Why SQLite.** The kata asks for a real database without extra infrastructure. A single SQLite file with foreign keys switched on, `busy_timeout` for concurrent writers and the conditional updates above is enough for this scale. On Fly.io the file lives on a persistent volume. Moving to PostgreSQL only needs a new `DATABASE_URL` and driver, because all SQL goes through SQLAlchemy.
-- **Admins are never created through the API.** Registration always creates role `user`. The admin comes from `scripts/seed_admin.py` using environment variables, and the seed is idempotent.
+- **Admins are never created through the API.** Registration always creates role `user`. Admins come from `scripts/seed_admin.py` (production, using environment variables) or `scripts/seed_demo.py` (local test accounts). Both are idempotent.
 
 ## Local setup
 
@@ -130,13 +125,15 @@ uv sync
 cp .env.example .env
 ```
 
-Edit `.env` and set at least `JWT_SECRET` and `ADMIN_PASSWORD`, then:
+Edit `.env` and set `JWT_SECRET` to a random string of at least 32 characters, then:
 
 ```bash
 uv run alembic upgrade head
-uv run python -m scripts.seed_admin
+uv run python -m scripts.seed_demo
 uv run uvicorn app.main:create_app --factory --reload
 ```
+
+`scripts.seed_demo` creates the [test accounts](#test-accounts) and six sample events. To create only your own admin from `ADMIN_EMAIL` and `ADMIN_PASSWORD` in `.env` instead (this is what production runs), use `uv run python -m scripts.seed_admin`.
 
 The API runs on http://localhost:8000, with interactive docs at http://localhost:8000/docs.
 
@@ -151,6 +148,33 @@ npm run dev
 ```
 
 The app runs on http://localhost:5173.
+
+### Test accounts
+
+After running `uv run python -m scripts.seed_demo`, two accounts are available for local review:
+
+| Role | Email | Password |
+|---|---|---|
+| Admin | `admin@encore.test` | `Admin123!` |
+| User | `user@encore.test` | `User123!` |
+
+These are seed data for local review only, not real credentials. The passwords are hashed with bcrypt (the same `AuthService` and `BcryptPasswordHasher` used by registration) before being stored. Never reuse them anywhere real.
+
+The seed also adds six upcoming events (codes starting with `DEMO-`) across all four categories, dated a few days to a month from the moment you run it. Running it again is safe: existing accounts and event codes are skipped. It is never run in production; the Docker start script only runs `scripts.seed_admin` with secrets from the host.
+
+### Using the admin side
+
+1. Open http://localhost:5173 and log in as `admin@encore.test`.
+2. An **Admin** link appears in the top navigation (on phones, open the menu first). It goes to `/admin/events`.
+3. From **Manage events** you can:
+   - **New event**: create an event with code, name, venue, category, start time, price and seats.
+   - **Edit**: change any field. The code must stay unique.
+   - **Add seats**: restock an event, for example a sold out one.
+   - **Delete**: archive an event after a confirmation. Events with confirmed bookings cannot be deleted, and the reason is shown.
+
+Admins can also browse and book like any user. Logged in as `user@encore.test`, the Admin link is hidden, and opening `/admin/events` directly shows a 403 page. The backend checks the role on every admin endpoint, so hiding the link is only for convenience.
+
+There is no way to become an admin through the app: registration always creates a normal user. Admins come only from `scripts.seed_demo` (locally) or `scripts.seed_admin` (with your own email and password from the environment).
 
 ### Environment variables
 
@@ -250,13 +274,13 @@ Full report with coverage tables and a map of which test proves what: [docs/test
 | Suite | Tests | Coverage |
 |---|---|---|
 | Backend unit | 85 passed | |
-| Backend integration | 143 passed | |
-| **Backend total** | **228 passed** | **99%** |
+| Backend integration | 148 passed | |
+| **Backend total** | **233 passed** | **99%** |
 | **Frontend** | **108 passed** | **96.95% statements, 93.46% branches** |
 
 ```
 backend$ uv run pytest --cov=app --cov=scripts
-228 passed, 1 warning in 9.11s
+233 passed, 1 warning in 9.25s
 TOTAL                          894      5     88      1    99%
 
 frontend$ npm run test:coverage

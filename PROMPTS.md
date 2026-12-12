@@ -300,6 +300,19 @@ Copy the template below to the bottom of the log for each new prompt.
   ticked with proof; items only I can do (prompts export, deployment,
   interview, repository history checks) left open.
 
+### 2026-12-12 - Test accounts and admin guide
+- **Tool/Model:** Claude Code + Claude Opus 5.5
+- **Prompt:**
+  > how to access admin side and build something like this and add it in
+  > readme file: (pasted the "Test accounts" table from my car dealership
+  > README, with an admin and a user, seeded passwords hashed with bcrypt)
+- **Outcome:** `scripts/seed_demo.py`, built red then green (5 tests):
+  `admin@encore.test` / `Admin123!` and `user@encore.test` / `User123!`,
+  hashed through the same auth service as registration, plus six sample
+  events, safe to re-run. README gained "Test accounts" and "Using the admin
+  side"; production still seeds its admin only from environment secrets.
+  233 backend tests passing.
+
 ### 2026-12-12 - Prompt log for this project
 - **Tool/Model:** Claude Code + Claude Opus 5.5
 - **Prompt:**

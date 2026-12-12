@@ -142,7 +142,7 @@ Rules:
 - **Search semantics**: `name` and `venue` are case-insensitive partial matches. `date_from` and `date_to` are inclusive dates (UTC); `date_to` covers the whole day. `min_price` and `max_price` are inclusive. Empty parameters mean "no filter". `date_from > date_to` or `min_price > max_price` is a validation error.
 - **SQLite specifics**: enable `PRAGMA foreign_keys=ON` on every connection (SQLite ignores FKs otherwise). Add a unique constraint on `events.code` and on `users.email`, and also check in the service for a clean error. Set a `busy_timeout` on every connection so concurrent writers wait instead of failing at once.
 - **Database integrity**: the database enforces the rules too, not only the service. CHECK constraints: `seats_available >= 0`, `ticket_price_cents >= 0`, `tickets >= 1`, `total_price_cents >= 0`. Indexes on `bookings.user_id` and `bookings.event_id`. Integration tests prove the constraints and foreign keys are enforced.
-- **Auth**: passwords hashed with bcrypt. JWT (HS256) with `sub` = user id and `role`. Registration always creates role `user`; admins come only from `scripts/seed_admin.py` using env vars. Dependencies: `get_current_user`, `require_admin`.
+- **Auth**: passwords hashed with bcrypt. JWT (HS256) with `sub` = user id and `role`. Registration always creates role `user`; admins come only from `scripts/seed_admin.py` using env vars, or locally from `scripts/seed_demo.py` (test accounts documented in README). Dependencies: `get_current_user`, `require_admin`.
 - Use type hints everywhere; mypy must pass.
 - OpenAPI docs are served by FastAPI at `/docs`; keep endpoint summaries and response models accurate.
 
@@ -237,6 +237,7 @@ uv sync
 cp .env.example .env
 uv run alembic upgrade head
 uv run python -m scripts.seed_admin
+uv run python -m scripts.seed_demo
 uv run uvicorn app.main:create_app --factory --reload
 uv run pytest
 uv run pytest --cov=app --cov-report=term-missing --cov-report=html

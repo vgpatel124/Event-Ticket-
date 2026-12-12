@@ -10,7 +10,7 @@ Format: `- [x] requirement | proof: tests/integration/test_bookings.py::test_rej
 
 - [x] Backend built with Python + FastAPI (one of the allowed stacks) | proof: backend/app/main.py::create_app, tests/integration/test_health.py::test_health_endpoint_reports_ok
 - [x] Connects to a real database (SQLite file). App does not use an in-memory database | proof: backend/app/core/config.py (database_url defaults to sqlite:///./event_booking.db), backend/.env.example, tests/integration/test_database.py::test_every_connection_enforces_foreign_keys
-- [ ] RESTful API design (resource URLs, correct HTTP methods and status codes)
+- [x] RESTful API design (resource URLs, correct HTTP methods and status codes) | proof: backend/app/*/router.py (resource paths, POST 201, DELETE 204, 4xx per CLAUDE.md table), tests/unit/test_error_mapping.py, tests/integration/test_hardening.py
 
 ## 2. Authentication
 

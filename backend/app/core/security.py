@@ -4,6 +4,7 @@ import bcrypt
 
 ENCODING = "utf-8"
 MAXIMUM_PASSWORD_BYTES = 72
+DUMMY_PASSWORD_HASH = "$2b$12$gzUWf0.skc3e9hdayQYYte3XP/bZKHNbHLzQOAQxks3Sbqqx0cNRK"
 
 
 class PasswordHasher(Protocol):

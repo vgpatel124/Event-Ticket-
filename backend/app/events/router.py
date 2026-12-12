@@ -14,7 +14,11 @@ from app.events.schemas import (
 )
 from app.events.service import EventService
 
-router = APIRouter(prefix="/events", tags=["events"])
+router = APIRouter(
+    prefix="/events",
+    tags=["events"],
+    responses={status.HTTP_422_UNPROCESSABLE_CONTENT: {"model": ErrorResponse}},
+)
 
 
 @router.post(

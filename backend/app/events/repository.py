@@ -2,13 +2,16 @@ from datetime import datetime
 from typing import Protocol
 
 from sqlalchemy import CursorResult, Select, exists, select, update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.db.models import Booking, Event
 from app.domain.enums import BookingStatus
+from app.domain.errors import DuplicateEventCodeError
 from app.events.criteria import EventSearchCriteria
 
 EventQuery = Select[Event]
+EVENT_CODE_COLUMN = "events.code"
 
 
 def filter_ranges(query: EventQuery, criteria: EventSearchCriteria) -> EventQuery:
@@ -66,12 +69,21 @@ class SqlAlchemyEventRepository:
 
     def add(self, event: Event) -> Event:
         self.session.add(event)
-        self.session.commit()
+        self.commit()
         return event
 
     def save(self, event: Event) -> Event:
-        self.session.commit()
+        self.commit()
         return event
+
+    def commit(self) -> None:
+        try:
+            self.session.commit()
+        except IntegrityError as error:
+            self.session.rollback()
+            if EVENT_CODE_COLUMN in str(error.orig):
+                raise DuplicateEventCodeError from error
+            raise
 
     def search(self, criteria: EventSearchCriteria, now: datetime) -> list[Event]:
         query = (

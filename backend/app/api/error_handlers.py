@@ -2,6 +2,7 @@ from fastapi import FastAPI, Request, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
+from starlette.exceptions import HTTPException
 
 from app.domain.errors import (
     AdminRequiredError,
@@ -22,6 +23,13 @@ from app.domain.errors import (
 )
 
 VALIDATION_ERROR = "VALIDATION_ERROR"
+INTERNAL_ERROR = "INTERNAL_ERROR"
+INTERNAL_ERROR_MESSAGE = "Something went wrong. Please try again later."
+HTTP_ERROR = "HTTP_ERROR"
+HTTP_ERROR_CODES = {
+    status.HTTP_404_NOT_FOUND: "NOT_FOUND",
+    status.HTTP_405_METHOD_NOT_ALLOWED: "METHOD_NOT_ALLOWED",
+}
 REQUEST_LOCATIONS = {"body", "query", "path", "header", "cookie"}
 
 ERROR_RESPONSES: dict[type[DomainError], tuple[int, str]] = {
@@ -87,6 +95,25 @@ async def handle_validation_error(request: Request, error: Exception) -> JSONRes
     )
 
 
+async def handle_http_error(request: Request, error: Exception) -> JSONResponse:
+    assert isinstance(error, HTTPException)
+    code = HTTP_ERROR_CODES.get(error.status_code, HTTP_ERROR)
+    return JSONResponse(
+        status_code=error.status_code,
+        content=error_body(code, str(error.detail)),
+        headers=error.headers,
+    )
+
+
+async def handle_unexpected_error(request: Request, error: Exception) -> JSONResponse:
+    return JSONResponse(
+        status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+        content=error_body(INTERNAL_ERROR, INTERNAL_ERROR_MESSAGE),
+    )
+
+
 def register_error_handlers(app: FastAPI) -> None:
     app.add_exception_handler(DomainError, handle_domain_error)
     app.add_exception_handler(RequestValidationError, handle_validation_error)
+    app.add_exception_handler(HTTPException, handle_http_error)
+    app.add_exception_handler(Exception, handle_unexpected_error)

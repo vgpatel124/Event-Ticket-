@@ -9,7 +9,11 @@ from app.auth.schemas import LoginRequest, RegisterRequest, TokenResponse, UserR
 from app.auth.service import AuthService
 from app.db.models import User
 
-router = APIRouter(prefix="/auth", tags=["auth"])
+router = APIRouter(
+    prefix="/auth",
+    tags=["auth"],
+    responses={status.HTTP_422_UNPROCESSABLE_CONTENT: {"model": ErrorResponse}},
+)
 
 
 @router.post(

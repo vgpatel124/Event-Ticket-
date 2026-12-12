@@ -9,7 +9,10 @@ from app.bookings.schemas import BookingRequest, BookingResponse, MyBookingRespo
 from app.bookings.service import BookingService
 from app.db.models import User
 
-router = APIRouter(tags=["bookings"])
+router = APIRouter(
+    tags=["bookings"],
+    responses={status.HTTP_422_UNPROCESSABLE_CONTENT: {"model": ErrorResponse}},
+)
 
 
 @router.post(

@@ -197,6 +197,20 @@ Copy the template below to the bottom of the log for each new prompt.
   event with confirmed bookings stays undeletable until those users cancel.
   PLAN.md updated; the README will explain this limit.
 
+### 2026-12-12 - Phase 6: backend hardening
+- **Tool/Model:** Claude Code + Claude Opus 5.5
+- **Prompt:**
+  > Go ahead
+  (approving the Phase 6 plan Claude Code proposed after showing the
+  coverage report, per the Phase 6 prompt in PLAN.md: show coverage and
+  uncovered lines before adding any test, at most 3 checkpoints)
+- **Outcome:** One test commit, then one fix commit. Event code clashes that
+  only the database catches now return 409 instead of 500; unknown URLs,
+  wrong methods and unexpected errors use the `{error, message}` body
+  (the 500 hides internal details); unknown-email logins check a dummy
+  bcrypt hash so timing does not reveal which emails exist; every router
+  documents 422 with the error schema. 228 tests passing, 99% coverage.
+
 ### 2026-12-12 - Prompt log for this project
 - **Tool/Model:** Claude Code + Claude Opus 5.5
 - **Prompt:**

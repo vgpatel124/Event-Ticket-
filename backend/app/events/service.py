@@ -65,3 +65,6 @@ class EventService:
         event.seats_available = details.seats_available
         event.updated_at = self.clock.now()
         return self.events.save(event)
+
+    def archive_event(self, event_id: int) -> None:
+        raise NotImplementedError

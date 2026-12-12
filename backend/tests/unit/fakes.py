@@ -24,10 +24,15 @@ class InMemoryEventRepository:
         self.events: list[Event] = []
 
     def find_by_id(self, event_id: int) -> Event | None:
-        return next((event for event in self.events if event.id == event_id), None)
+        return next(
+            (event for event in self.events if event.id == event_id and event.deleted_at is None),
+            None,
+        )
 
     def find_upcoming(self, now: datetime) -> list[Event]:
-        upcoming = [event for event in self.events if event.starts_at > now]
+        upcoming = [
+            event for event in self.events if event.starts_at > now and event.deleted_at is None
+        ]
         return sorted(upcoming, key=lambda event: event.starts_at)
 
     def find_by_code(self, code: str) -> Event | None:

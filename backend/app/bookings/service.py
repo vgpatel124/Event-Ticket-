@@ -1,10 +1,17 @@
 from app.bookings.repository import BookingRepository
 from app.core.clock import Clock
 from app.core.transaction import Transaction
-from app.db.models import Booking
+from app.db.models import Booking, Event
 from app.domain.enums import BookingStatus
-from app.domain.errors import EventNotFoundError
+from app.domain.errors import (
+    EventNotFoundError,
+    InsufficientSeatsError,
+    InvalidTicketCountError,
+)
 from app.events.repository import EventRepository
+
+MINIMUM_TICKETS = 1
+SOLD_OUT_MESSAGE = "This event is sold out."
 
 
 class BookingService:
@@ -21,9 +28,9 @@ class BookingService:
         self.transaction = transaction
 
     def book_tickets(self, user_id: int, event_id: int, tickets: int) -> Booking:
-        event = self.events.find_by_id(event_id)
-        if event is None:
-            raise EventNotFoundError
+        if tickets < MINIMUM_TICKETS:
+            raise InvalidTicketCountError
+        event = self.find_bookable_event(event_id, tickets)
         self.events.take_seats(event.id, tickets)
         booking = self.bookings.add(
             Booking(
@@ -39,3 +46,13 @@ class BookingService:
         )
         self.transaction.commit()
         return booking
+
+    def find_bookable_event(self, event_id: int, tickets: int) -> Event:
+        event = self.events.find_by_id(event_id)
+        if event is None:
+            raise EventNotFoundError
+        if event.seats_available == 0:
+            raise InsufficientSeatsError(SOLD_OUT_MESSAGE)
+        if tickets > event.seats_available:
+            raise InsufficientSeatsError
+        return event

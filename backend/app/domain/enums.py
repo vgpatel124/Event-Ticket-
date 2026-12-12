@@ -4,3 +4,10 @@ from enum import StrEnum
 class Role(StrEnum):
     USER = "user"
     ADMIN = "admin"
+
+
+class Category(StrEnum):
+    CONCERT = "concert"
+    CONFERENCE = "conference"
+    SPORTS = "sports"
+    THEATRE = "theatre"

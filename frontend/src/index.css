@@ -109,3 +109,33 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+@layer components {
+  .ticket {
+    --notch-size: 0.75rem;
+    --stub-height: 6.5rem;
+    border-radius: var(--radius-ticket);
+    mask:
+      radial-gradient(
+          circle var(--notch-size) at 0 calc(100% - var(--stub-height)),
+          transparent 98%,
+          #000
+        )
+        left / 51% 100% no-repeat,
+      radial-gradient(
+          circle var(--notch-size) at 100% calc(100% - var(--stub-height)),
+          transparent 98%,
+          #000
+        )
+        right / 51% 100% no-repeat;
+  }
+
+  .ticket-stub {
+    height: var(--stub-height);
+    border-top: 2px dashed var(--color-ink-200);
+  }
+
+  .dark .ticket-stub {
+    border-top-color: var(--color-ink-700);
+  }
+}

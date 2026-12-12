@@ -112,19 +112,19 @@ Format: `- [x] requirement | proof: tests/integration/test_bookings.py::test_rej
 
 ## 7. Frontend: technology
 
-- [ ] Single-page application (SPA)
-- [ ] HTML5 (semantic elements)
-- [ ] CSS3
-- [ ] Tailwind
-- [ ] React
+- [x] Single-page application (SPA) | proof: frontend/src/app/routes.tsx (React Router data router), frontend/src/App.tsx
+- [x] HTML5 (semantic elements) | proof: frontend/src/components/layout/AppShell.tsx (header, nav, main, footer), frontend/src/features/events/EventCard.tsx (article, dl, time), frontend/src/features/events/SearchPanel.tsx (form role=search)
+- [x] CSS3 | proof: frontend/src/index.css (ticket notch masks, custom properties, keyframes, prefers-reduced-motion)
+- [x] Tailwind | proof: frontend/src/index.css (@theme design tokens), frontend/vite.config.ts
+- [x] React | proof: frontend/package.json, frontend/src/main.tsx
 
 ## 8. Frontend: functionality
 
-- [ ] User registration form
-- [ ] User login form
-- [ ] Dashboard or homepage showing all upcoming events
-- [ ] Search events
-- [ ] Filter events
+- [x] User registration form | proof: frontend/src/features/auth/RegisterPage.tsx, frontend/src/features/auth/pages.test.tsx
+- [x] User login form | proof: frontend/src/features/auth/LoginPage.tsx, frontend/src/features/auth/pages.test.tsx
+- [x] Dashboard or homepage showing all upcoming events | proof: frontend/src/features/events/EventsPage.tsx, frontend/src/features/events/EventsPage.test.tsx
+- [x] Search events | proof: frontend/src/features/events/SearchPanel.tsx, EventsPage.test.tsx 'puts submitted filters in the URL and searches with prices in cents'
+- [x] Filter events | proof: frontend/src/features/events/filters.ts, filters.test.ts, EventsPage.test.tsx 'filters by category straight away'
 - [ ] "Book" button on each event
 - [ ] User chooses how many tickets to book
 - [ ] Book button disabled when the event is sold out
@@ -139,17 +139,17 @@ Format: `- [x] requirement | proof: tests/integration/test_bookings.py::test_rej
 
 ## 9. Frontend: routing and session (added requirement)
 
-- [ ] Route table implemented as in CLAUDE.md
-- [ ] Guests are redirected to login from protected pages, and returned after login
-- [ ] Non-admins cannot reach admin pages
-- [ ] Logged-in users are redirected away from login and register
-- [ ] Session restored on page reload via `GET /api/auth/me`
-- [ ] Auto logout when the token expires
-- [ ] Any 401 logs the user out
-- [ ] Logout clears cached data; cross-tab logout works
-- [ ] Search filters kept in the URL (refresh, share, back/forward work)
+- [x] Route table implemented as in CLAUDE.md | proof: frontend/src/app/routes.tsx, frontend/src/app/routing.test.tsx
+- [x] Guests are redirected to login from protected pages, and returned after login | proof: routing.test.tsx 'sends a guest from /bookings to login and back to /bookings after logging in'
+- [x] Non-admins cannot reach admin pages | proof: routing.test.tsx 'shows the 403 page to a normal user on an admin page'
+- [x] Logged-in users are redirected away from login and register | proof: routing.test.tsx 'sends a logged in user away from /login to the events page'
+- [x] Session restored on page reload via `GET /api/auth/me` | proof: frontend/src/features/auth/AuthProvider.tsx, session.test.tsx 'shows a loading state, then restores the session'
+- [x] Auto logout when the token expires | proof: session.test.tsx 'logs out automatically when the token expires during use' and 'when the stored token has already expired'
+- [x] Any 401 logs the user out | proof: session.test.tsx 'logs out when any API call returns 401', frontend/src/api/client.test.ts
+- [x] Logout clears cached data; cross-tab logout works | proof: session.test.tsx 'logout clears the user from the screen and storage' and 'logs out when another tab logs out'
+- [x] Search filters kept in the URL (refresh, share, back/forward work) | proof: EventsPage.test.tsx 'searches with the filters from the URL' and 'restores the previous filters on browser back'
 - [ ] Refreshing any route works in the deployed app (SPA rewrites)
-- [ ] 404 and 403 pages
+- [x] 404 and 403 pages | proof: frontend/src/app/pages/NotFoundPage.tsx, ForbiddenPage.tsx, routing.test.tsx
 
 ## 10. Design (graded: creativity, visual appeal, responsiveness, UX)
 

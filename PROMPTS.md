@@ -223,6 +223,18 @@ Copy the template below to the bottom of the log for each new prompt.
   app shell, and a typed API client that attaches the JWT, turns the
   backend error body into an `ApiError` and reports 401s. Node 20 is pinned
   in `.nvmrc` because Vite 8 no longer runs on Node 18.
+- **Outcome (F2):** Session and routing. `AuthProvider` sits on a small
+  external session store (the linter's React rules ruled out refs and
+  mutated state), restores the session through `GET /api/auth/me`, logs out
+  on token expiry, on any 401 and across tabs, and clears the query cache.
+  Route guards, lazy admin route, 403/404 pages, navbar and the login and
+  register pages. 21 tests red first, then green.
+- **Outcome (F3):** Events dashboard: hero with search, category chips and
+  filters kept in the URL (prices typed in dollars, sent in cents),
+  ticket-shaped cards with notched corners, category stamp, relative start
+  time, low-seat and sold-out states, skeleton, empty and error states.
+  The backend has no total-seat field, so the seat bar shows seats left on
+  a fixed scale. 23 tests red first, then green; 59 frontend tests passing.
 
 ### 2026-12-12 - Prompt log for this project
 - **Tool/Model:** Claude Code + Claude Opus 5.5

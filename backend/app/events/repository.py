@@ -39,4 +39,5 @@ class SqlAlchemyEventRepository:
         return event
 
     def save(self, event: Event) -> Event:
-        raise NotImplementedError
+        self.session.commit()
+        return event

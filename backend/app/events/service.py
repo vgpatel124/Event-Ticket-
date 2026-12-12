@@ -52,4 +52,16 @@ class EventService:
         return event
 
     def update_event(self, event_id: int, details: EventDetails) -> Event:
-        raise NotImplementedError
+        event = self.get_event(event_id)
+        owner = self.events.find_by_code(details.code)
+        if owner is not None and owner.id != event.id:
+            raise DuplicateEventCodeError
+        event.code = details.code
+        event.name = details.name
+        event.venue = details.venue
+        event.category = details.category
+        event.starts_at = details.starts_at.astimezone(UTC)
+        event.ticket_price_cents = details.ticket_price_cents
+        event.seats_available = details.seats_available
+        event.updated_at = self.clock.now()
+        return self.events.save(event)

@@ -63,3 +63,26 @@ def get_event(
     user: Annotated[User, Depends(get_current_user)],
 ) -> EventResponse:
     return EventResponse.model_validate(service.get_event(event_id))
+
+
+@router.put(
+    "/{event_id}",
+    response_model=EventResponse,
+    summary="Update an event (admin only)",
+    description="Replaces every field. Existing bookings keep the price they were booked at.",
+    responses={
+        status.HTTP_401_UNAUTHORIZED: {"model": ErrorResponse},
+        status.HTTP_403_FORBIDDEN: {"model": ErrorResponse},
+        status.HTTP_404_NOT_FOUND: {"model": ErrorResponse},
+        status.HTTP_409_CONFLICT: {"model": ErrorResponse, "description": "Code taken"},
+        status.HTTP_422_UNPROCESSABLE_CONTENT: {"model": ErrorResponse},
+    },
+)
+def update_event(
+    event_id: int,
+    request: EventRequest,
+    service: Annotated[EventService, Depends(get_event_service)],
+    admin: Annotated[User, Depends(require_admin)],
+) -> EventResponse:
+    event = service.update_event(event_id, request.to_details())
+    return EventResponse.model_validate(event)

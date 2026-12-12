@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Protocol
 
-from sqlalchemy import Select, select
+from sqlalchemy import CursorResult, Select, select, update
 from sqlalchemy.orm import Session
 
 from app.db.models import Event
@@ -83,4 +83,15 @@ class SqlAlchemyEventRepository:
         return list(self.session.scalars(filter_ranges(query, criteria)))
 
     def take_seats(self, event_id: int, seats: int) -> bool:
-        raise NotImplementedError
+        statement = (
+            update(Event)
+            .where(
+                Event.id == event_id,
+                Event.deleted_at.is_(None),
+                Event.seats_available >= seats,
+            )
+            .values(seats_available=Event.seats_available - seats)
+            .execution_options(synchronize_session="fetch")
+        )
+        result = self.session.execute(statement)
+        return isinstance(result, CursorResult) and result.rowcount == 1

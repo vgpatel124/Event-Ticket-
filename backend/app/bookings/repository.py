@@ -14,4 +14,6 @@ class SqlAlchemyBookingRepository:
         self.session = session
 
     def add(self, booking: Booking) -> Booking:
-        raise NotImplementedError
+        self.session.add(booking)
+        self.session.flush()
+        return booking

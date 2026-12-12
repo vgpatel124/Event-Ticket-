@@ -5,6 +5,8 @@ from fastapi import Depends, Request
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.auth.service import AuthService
+from app.bookings.repository import BookingRepository, SqlAlchemyBookingRepository
+from app.bookings.service import BookingService
 from app.core.clock import Clock
 from app.core.config import Settings
 from app.core.security import BcryptPasswordHasher, PasswordHasher
@@ -68,3 +70,16 @@ def get_event_service(
     clock: Annotated[Clock, Depends(get_clock)],
 ) -> EventService:
     return EventService(events=events, clock=clock)
+
+
+def get_booking_repository(session: Annotated[Session, Depends(get_session)]) -> BookingRepository:
+    return SqlAlchemyBookingRepository(session)
+
+
+def get_booking_service(
+    session: Annotated[Session, Depends(get_session)],
+    bookings: Annotated[BookingRepository, Depends(get_booking_repository)],
+    events: Annotated[EventRepository, Depends(get_event_repository)],
+    clock: Annotated[Clock, Depends(get_clock)],
+) -> BookingService:
+    return BookingService(bookings=bookings, events=events, clock=clock, transaction=session)

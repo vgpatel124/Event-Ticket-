@@ -67,3 +67,6 @@ class BookingService:
         if tickets > event.seats_available:
             raise InsufficientSeatsError
         return event
+
+    def list_bookings(self, user_id: int) -> list[Booking]:
+        raise NotImplementedError

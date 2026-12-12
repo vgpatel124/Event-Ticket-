@@ -76,3 +76,6 @@ class EventService:
 
     def search(self, criteria: EventSearchCriteria) -> list[Event]:
         return self.events.search(criteria, self.clock.now())
+
+    def add_seats(self, event_id: int, seats: int) -> Event:
+        raise NotImplementedError

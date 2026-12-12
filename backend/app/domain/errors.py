@@ -40,3 +40,7 @@ class InsufficientSeatsError(DomainError):
 
 class EventAlreadyStartedError(DomainError):
     default_message = "This event has already started."
+
+
+class InvalidSeatCountError(DomainError):
+    default_message = "Seats to add must be a whole number of at least 1."

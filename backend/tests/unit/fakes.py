@@ -83,6 +83,13 @@ class InMemoryEventRepository:
         event.seats_available -= seats
         return True
 
+    def add_seats(self, event_id: int, seats: int) -> bool:
+        event = self.find_by_id(event_id)
+        if event is None:
+            return False
+        event.seats_available += seats
+        return True
+
 
 class InMemoryBookingRepository:
     def __init__(self) -> None:
@@ -92,6 +99,10 @@ class InMemoryBookingRepository:
         booking.id = len(self.bookings) + 1
         self.bookings.append(booking)
         return booking
+
+    def find_by_user(self, user_id: int) -> list[Booking]:
+        owned = [booking for booking in self.bookings if booking.user_id == user_id]
+        return sorted(owned, key=lambda booking: (booking.booked_at, booking.id), reverse=True)
 
 
 class FakeTransaction:

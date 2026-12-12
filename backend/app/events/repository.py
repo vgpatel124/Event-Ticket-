@@ -39,6 +39,8 @@ class EventRepository(Protocol):
 
     def take_seats(self, event_id: int, seats: int) -> bool: ...
 
+    def add_seats(self, event_id: int, seats: int) -> bool: ...
+
 
 class SqlAlchemyEventRepository:
     def __init__(self, session: Session) -> None:
@@ -95,3 +97,6 @@ class SqlAlchemyEventRepository:
         )
         result = self.session.execute(statement)
         return isinstance(result, CursorResult) and result.rowcount == 1
+
+    def add_seats(self, event_id: int, seats: int) -> bool:
+        raise NotImplementedError

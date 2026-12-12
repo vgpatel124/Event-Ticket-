@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import ConnectionPoolEntry
 
 ENABLE_FOREIGN_KEYS = "PRAGMA foreign_keys=ON"
+BUSY_TIMEOUT_MILLISECONDS = 10_000
 
 
 def enable_foreign_keys(connection: DBAPIConnection, record: ConnectionPoolEntry) -> None:

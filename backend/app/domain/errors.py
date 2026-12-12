@@ -36,3 +36,7 @@ class InvalidTicketCountError(DomainError):
 
 class InsufficientSeatsError(DomainError):
     default_message = "Not enough seats are available for this booking."
+
+
+class EventAlreadyStartedError(DomainError):
+    default_message = "This event has already started."

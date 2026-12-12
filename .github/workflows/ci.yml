@@ -7,7 +7,7 @@ on:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 permissions:
   contents: read
@@ -159,3 +159,39 @@ jobs:
           done
           docker logs api
           exit 1
+
+  migrate:
+    name: Migrate production database
+    runs-on: ubuntu-latest
+    needs: [backend, backend-postgres, frontend, docker]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    environment: neon-production
+    concurrency:
+      group: neon-production-migrations
+      cancel-in-progress: false
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+
+      - name: Install runtime dependencies
+        run: uv sync --locked --no-dev
+
+      - name: Upgrade the Neon database
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "::error::PRODUCTION_DATABASE_URL is missing from the neon-production environment"
+            exit 1
+          fi
+          JWT_SECRET="$(openssl rand -hex 32)"
+          export JWT_SECRET
+          uv run --no-dev alembic upgrade head
+          uv run --no-dev alembic current --check-heads
+        env:
+          DATABASE_URL: ${{ secrets.PRODUCTION_DATABASE_URL }}

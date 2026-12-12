@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from app.db.models import Event, User
+from app.db.models import Booking, Event, User
 from app.events.criteria import EventSearchCriteria
 
 
@@ -75,3 +75,32 @@ class InMemoryEventRepository:
 
     def save(self, event: Event) -> Event:
         return event
+
+    def take_seats(self, event_id: int, seats: int) -> bool:
+        event = self.find_by_id(event_id)
+        if event is None or event.seats_available < seats:
+            return False
+        event.seats_available -= seats
+        return True
+
+
+class InMemoryBookingRepository:
+    def __init__(self) -> None:
+        self.bookings: list[Booking] = []
+
+    def add(self, booking: Booking) -> Booking:
+        booking.id = len(self.bookings) + 1
+        self.bookings.append(booking)
+        return booking
+
+
+class FakeTransaction:
+    def __init__(self) -> None:
+        self.commits = 0
+        self.rollbacks = 0
+
+    def commit(self) -> None:
+        self.commits += 1
+
+    def rollback(self) -> None:
+        self.rollbacks += 1

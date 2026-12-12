@@ -6,7 +6,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
 from app.db.types import UtcDateTime
-from app.domain.enums import Category, Role
+from app.domain.enums import BookingStatus, Category, Role
 
 NAME_LENGTH = 100
 EMAIL_LENGTH = 320
@@ -16,6 +16,7 @@ EVENT_CODE_LENGTH = 50
 EVENT_NAME_LENGTH = 200
 VENUE_LENGTH = 200
 CATEGORY_LENGTH = 20
+STATUS_LENGTH = 20
 
 
 def enum_values(enum_type: type[StrEnum]) -> list[str]:
@@ -56,4 +57,20 @@ class Event(Base):
     deleted_at: Mapped[datetime | None] = mapped_column(UtcDateTime())
 
 
-__all__ = ["Base", "Event", "User"]
+class Booking(Base):
+    __tablename__ = "bookings"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int]
+    event_id: Mapped[int]
+    tickets: Mapped[int]
+    unit_price_cents: Mapped[int]
+    total_price_cents: Mapped[int]
+    status: Mapped[BookingStatus] = mapped_column(
+        Enum(BookingStatus, native_enum=False, length=STATUS_LENGTH, values_callable=enum_values)
+    )
+    booked_at: Mapped[datetime] = mapped_column(UtcDateTime())
+    cancelled_at: Mapped[datetime | None] = mapped_column(UtcDateTime())
+
+
+__all__ = ["Base", "Booking", "Event", "User"]

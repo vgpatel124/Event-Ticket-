@@ -37,6 +37,8 @@ class EventRepository(Protocol):
 
     def save(self, event: Event) -> Event: ...
 
+    def take_seats(self, event_id: int, seats: int) -> bool: ...
+
 
 class SqlAlchemyEventRepository:
     def __init__(self, session: Session) -> None:
@@ -79,3 +81,6 @@ class SqlAlchemyEventRepository:
         if criteria.category is not None:
             query = query.where(Event.category == criteria.category)
         return list(self.session.scalars(filter_ranges(query, criteria)))
+
+    def take_seats(self, event_id: int, seats: int) -> bool:
+        raise NotImplementedError

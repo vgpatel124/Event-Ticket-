@@ -190,7 +190,7 @@ Behaviours for `POST /api/events/{id}/book` with `{ "tickets": n }`:
 
 `DELETE /api/events/{id}` with bookings:
 
-18. Deleting an event that has confirmed bookings is rejected with 409 and a clear message (admin must cancel bookings first). An event with only cancelled bookings is soft-deleted, and those bookings still appear in `GET /api/bookings/me` with their event summary. Document this in README.
+18. Deleting an event that has confirmed bookings is rejected with 409 and a clear message (only the booking owner can cancel, so the event can be deleted once every booking on it has been cancelled by its owner; admins have no cancel override, decided 2026-12-12). An event with only cancelled bookings is soft-deleted, and those bookings still appear in `GET /api/bookings/me` with their event summary. Document this in README.
 
 Integrity and transactions:
 

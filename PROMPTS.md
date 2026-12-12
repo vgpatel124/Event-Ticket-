@@ -189,6 +189,14 @@ Copy the template below to the bottom of the log for each new prompt.
   test clock past the 60 minute token expiry; the tests were corrected in
   the green commit. 216 tests passing, 33 more REQUIREMENTS.md items ticked.
 
+#### Follow-up - who can cancel a booking
+- **Prompt:**
+  > Keep owner-only
+- **Outcome:** I decided admins get no cancel override, matching the
+  assessment rule that only the user who made a booking can cancel it. An
+  event with confirmed bookings stays undeletable until those users cancel.
+  PLAN.md updated; the README will explain this limit.
+
 ### 2026-12-12 - Prompt log for this project
 - **Tool/Model:** Claude Code + Claude Opus 5.5
 - **Prompt:**

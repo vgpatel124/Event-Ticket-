@@ -9,7 +9,7 @@ Everything runs on Vercel, as two projects in the same Vercel account:
 
 The database is PostgreSQL on Neon, added from the Vercel Marketplace and connected to `encore-api`. Vercel functions cannot keep a SQLite file between requests, which is why production uses Postgres while local development uses SQLite.
 
-No secret is stored in this repository. Every secret lives in the Vercel project settings. The database choice is explained in [decisions/0001-database.md](decisions/0001-database.md).
+No secret is stored in this repository. Secrets live in the Vercel project settings, except the migration database URL, which is a GitHub environment secret. The database choice is explained in [decisions/0001-database.md](decisions/0001-database.md).
 
 ## How a change reaches production
 
@@ -36,19 +36,27 @@ push to main
 - **The names must match.** Vercel finds checks by job name, so renaming a job in `ci.yml` means updating the checks in both projects.
 - **Other branches and pull requests** only get preview deployments. They never migrate the production database.
 
-### Why there is a "Ready for production" job
+### When CI runs
 
-Vercel never registered a result from `Migrate production database`, although the job passed on GitHub. It is the only job that uses a GitHub environment, which is the likely cause. `Ready for production` uses no environment and fails unless every other job succeeded, so requiring it also requires the migration.
+CI runs on every push to `main` and on every pull request. A push to another branch without a pull request gets a Vercel preview but no CI run. `Migrate production database` and `Ready for production` run only on pushes to `main`.
 
-### What was verified
+### How it got here
 
-Checked on 12 December 2026:
+1. **First live version, by hand.** Commit `3c5f94d` was deployed with the Vercel CLI (`vercel deploy --prod`) before the repository was connected to Vercel. That is no longer how the project is deployed.
+2. **Git connection and Deployment Checks.** Vercel then held back failing commits correctly, but it also held back a good one. `2c021fd` passed every job and was never promoted, because Vercel never registered the result of `Migrate production database`. That is the only job that uses a protected GitHub environment, which is the likely cause.
+3. **The gate job.** `Ready for production` uses no environment and fails unless every other job succeeded, so requiring it also requires the migration. It replaced the migration check in both Vercel projects, and the next push was promoted.
 
-| Test | Result |
-|---|---|
-| Failing commit on a branch ([pull request 1](https://github.com/vgpatel124/Event-Ticket-/pull/1)) | Preview deployments only, production unchanged |
-| Failing commit on `main`, `8c5e298` ([run](https://github.com/vgpatel124/Event-Ticket-/actions/runs/48970729225)) | Migration skipped, build held back, production unchanged |
-| Good commit on `main`, `671b018` ([run](https://github.com/vgpatel124/Event-Ticket-/actions/runs/48974368660)) | Tests passed, migration ran, both projects promoted |
+### Test results
+
+All on 12 December 2026:
+
+| Commit | What it tested | CI | Migration | Vercel |
+|---|---|---|---|---|
+| `1a285b1`, on a branch ([pull request 1](https://github.com/vgpatel124/Event-Ticket-/pull/1), [run](https://github.com/vgpatel124/Event-Ticket-/actions/runs/48970551080)) | A failing branch | Failed on purpose | Skipped | Previews only, production unchanged |
+| `8c5e298`, on `main` ([run](https://github.com/vgpatel124/Event-Ticket-/actions/runs/48970729225)) | A failing commit on `main` | Failed on purpose | Skipped | Held back, production unchanged |
+| `2c021fd`, on `main` ([run](https://github.com/vgpatel124/Event-Ticket-/actions/runs/48970992957)) | A good commit, before the gate job | Passed | Passed | **Not promoted**, the problem described above |
+| `671b018`, on `main` ([run](https://github.com/vgpatel124/Event-Ticket-/actions/runs/48974368660)) | A good commit, with the gate job | Passed | Passed | Both projects promoted |
+| `1ca3590`, on `main` ([run](https://github.com/vgpatel124/Event-Ticket-/actions/runs/48974694822)) | A second good commit | Passed | Passed | Both projects promoted |
 
 The database was already at the latest revision in these runs, so a migration that changes the schema has not gone through the pipeline yet.
 

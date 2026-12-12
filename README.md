@@ -176,9 +176,22 @@ push to main -> CI (tests on SQLite and PostgreSQL, frontend, Docker)
 
 Vercel builds both apps on every push to `main`, but holds the new version back
 until all five required GitHub checks pass. If a test or the migration fails, the
-old version stays live. Other branches only get preview deployments. Secrets,
-migration rules, preview limits and the tests that proved this are in
-[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+old version stays live. Other branches only get preview deployments.
+
+| Job | Runs on |
+| --- | ------- |
+| Backend (lint, types, tests), on SQLite | push to `main`, pull requests |
+| Backend on PostgreSQL | push to `main`, pull requests |
+| Frontend (lint, tests, build) | push to `main`, pull requests |
+| Backend Docker image | push to `main`, pull requests |
+| Migrate production database | push to `main`, after the four jobs above pass |
+| Ready for production | push to `main`, passes only if all of the above passed |
+
+This was tested with real commits: failing ones on a branch and on `main` were
+not promoted, and passing ones were. The first live version was deployed by hand
+with the Vercel CLI; every version since has come from a push to `main`. The
+[results with run links](docs/DEPLOYMENT.md#test-results), secrets, migration
+rules and preview limits are in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
 ## Local setup
 

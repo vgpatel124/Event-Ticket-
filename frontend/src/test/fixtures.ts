@@ -1,0 +1,5 @@
+import type { User } from '../api/types'
+
+export const ADA: User = { id: 1, name: 'Ada Lovelace', email: 'ada@example.com', role: 'user' }
+
+export const GRACE: User = { id: 2, name: 'Grace Hopper', email: 'grace@example.com', role: 'admin' }

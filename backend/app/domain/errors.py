@@ -20,3 +20,7 @@ class InvalidTokenError(DomainError):
 
 class AdminRequiredError(DomainError):
     default_message = "This action requires an administrator account."
+
+
+class DuplicateEventCodeError(DomainError):
+    default_message = "An event with this code already exists."

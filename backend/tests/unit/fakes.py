@@ -1,4 +1,4 @@
-from app.db.models import User
+from app.db.models import Event, User
 
 
 class InMemoryUserRepository:
@@ -15,3 +15,16 @@ class InMemoryUserRepository:
         user.id = len(self.users) + 1
         self.users.append(user)
         return user
+
+
+class InMemoryEventRepository:
+    def __init__(self) -> None:
+        self.events: list[Event] = []
+
+    def find_by_code(self, code: str) -> Event | None:
+        return next((event for event in self.events if event.code == code), None)
+
+    def add(self, event: Event) -> Event:
+        event.id = len(self.events) + 1
+        self.events.append(event)
+        return event

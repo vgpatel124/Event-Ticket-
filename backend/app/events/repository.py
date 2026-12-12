@@ -1,3 +1,4 @@
+from datetime import datetime
 from typing import Protocol
 
 from sqlalchemy import select
@@ -7,6 +8,10 @@ from app.db.models import Event
 
 
 class EventRepository(Protocol):
+    def find_by_id(self, event_id: int) -> Event | None: ...
+
+    def find_upcoming(self, now: datetime) -> list[Event]: ...
+
     def find_by_code(self, code: str) -> Event | None: ...
 
     def add(self, event: Event) -> Event: ...
@@ -15,6 +20,12 @@ class EventRepository(Protocol):
 class SqlAlchemyEventRepository:
     def __init__(self, session: Session) -> None:
         self.session = session
+
+    def find_by_id(self, event_id: int) -> Event | None:
+        raise NotImplementedError
+
+    def find_upcoming(self, now: datetime) -> list[Event]:
+        raise NotImplementedError
 
     def find_by_code(self, code: str) -> Event | None:
         return self.session.scalars(select(Event).where(Event.code == code)).one_or_none()

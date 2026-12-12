@@ -41,3 +41,9 @@ class EventService:
             deleted_at=None,
         )
         return self.events.add(event)
+
+    def list_upcoming(self) -> list[Event]:
+        raise NotImplementedError
+
+    def get_event(self, event_id: int) -> Event:
+        raise NotImplementedError

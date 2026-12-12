@@ -24,3 +24,7 @@ class AdminRequiredError(DomainError):
 
 class DuplicateEventCodeError(DomainError):
     default_message = "An event with this code already exists."
+
+
+class EventNotFoundError(DomainError):
+    default_message = "Event not found."

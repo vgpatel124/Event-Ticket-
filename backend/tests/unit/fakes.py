@@ -1,3 +1,5 @@
+from datetime import datetime
+
 from app.db.models import Event, User
 
 
@@ -20,6 +22,13 @@ class InMemoryUserRepository:
 class InMemoryEventRepository:
     def __init__(self) -> None:
         self.events: list[Event] = []
+
+    def find_by_id(self, event_id: int) -> Event | None:
+        return next((event for event in self.events if event.id == event_id), None)
+
+    def find_upcoming(self, now: datetime) -> list[Event]:
+        upcoming = [event for event in self.events if event.starts_at > now]
+        return sorted(upcoming, key=lambda event: event.starts_at)
 
     def find_by_code(self, code: str) -> Event | None:
         return next((event for event in self.events if event.code == code), None)

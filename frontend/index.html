@@ -7,6 +7,13 @@
     <meta name="description" content="Encore: find events and book tickets in seconds." />
     <meta name="theme-color" content="#4c1d95" />
     <title>Encore | Event tickets</title>
+    <script>
+      try {
+        var saved = localStorage.getItem('encore.theme')
+        var dark = saved === 'dark' || (!saved && window.matchMedia('(prefers-color-scheme: dark)').matches)
+        document.documentElement.classList.toggle('dark', dark)
+      } catch (error) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

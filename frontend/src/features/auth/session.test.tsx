@@ -81,14 +81,14 @@ describe('session', () => {
     ).toBeInTheDocument()
   })
 
-  it('logs out automatically when the token expires during use', async () => {
-    storeSession(ADA, 1)
+  it('logs out automatically when the token expires during use', { timeout: 8000 }, async () => {
+    storeSession(ADA, 2)
     server.use(meHandler(ADA))
     renderApp('/')
     expect(await screen.findByText('Ada Lovelace')).toBeInTheDocument()
 
     expect(
-      await screen.findByRole('heading', { name: 'Welcome back' }, { timeout: 3000 }),
+      await screen.findByRole('heading', { name: 'Welcome back' }, { timeout: 4000 }),
     ).toBeInTheDocument()
     expect(screen.getByText('Your session has expired. Please log in again.')).toBeInTheDocument()
   })

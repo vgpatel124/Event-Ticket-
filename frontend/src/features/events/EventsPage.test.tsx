@@ -172,3 +172,36 @@ describe('search and filters', () => {
     expect(screen.getByRole('button', { name: 'Conference' })).toHaveAttribute('aria-pressed', 'false')
   })
 })
+
+describe('mobile filter panel', () => {
+  beforeEach(() => {
+    storeSession(ADA)
+    server.use(meHandler(ADA))
+  })
+
+  it('shows how many filters are active and closes after applying them', async () => {
+    eventHandlers([JAZZ], [JAZZ])
+    const { user } = renderApp('/?venue=hall&minPrice=5')
+    await screen.findByRole('article', { name: 'Jazz Night' })
+    const toggle = screen.getByRole('button', { name: 'Filters 2' })
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+
+    await user.click(toggle)
+    expect(screen.getByRole('button', { name: 'Filters 2' })).toHaveAttribute('aria-expanded', 'true')
+    await user.click(screen.getByRole('button', { name: 'Show results' }))
+
+    expect(await screen.findByRole('button', { name: 'Filters 2' })).toHaveAttribute('aria-expanded', 'false')
+  })
+
+  it('closes the filter panel on Escape', async () => {
+    eventHandlers([JAZZ])
+    const { user } = renderApp('/')
+    await screen.findByRole('article', { name: 'Jazz Night' })
+
+    await user.click(screen.getByRole('button', { name: 'Filters' }))
+    await user.click(screen.getByLabelText('Venue'))
+    await user.keyboard('{Escape}')
+
+    expect(screen.getByRole('button', { name: 'Filters' })).toHaveAttribute('aria-expanded', 'false')
+  })
+})

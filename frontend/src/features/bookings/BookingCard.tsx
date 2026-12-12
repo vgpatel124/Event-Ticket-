@@ -11,7 +11,7 @@ type BookingCardProps = {
 }
 
 const STATUS_BADGE = {
-  confirmed: { label: 'Confirmed', className: 'bg-success-100 text-success-500' },
+  confirmed: { label: 'Confirmed', className: 'bg-success-100 text-success-700' },
   cancelled: { label: 'Cancelled', className: 'bg-ink-100 text-ink-500 dark:bg-ink-800 dark:text-ink-300' },
 }
 
@@ -44,7 +44,7 @@ export function BookingCard({ booking, onCancel }: BookingCardProps) {
         <dl className="text-right">
           <dt className="sr-only">Tickets</dt>
           <dd className="text-sm text-ink-500 dark:text-ink-400">{plural(booking.tickets, 'ticket')}</dd>
-          <dt className="text-xs text-ink-400">Total paid</dt>
+          <dt className="text-xs text-ink-500 dark:text-ink-400">Total paid</dt>
           <dd className="font-display text-2xl font-bold text-brand-800 dark:text-brand-200">{formatPrice(booking.total_price_cents)}</dd>
         </dl>
         {isCancellable && (

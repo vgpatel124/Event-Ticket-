@@ -42,7 +42,7 @@ export function QuantityStepper({ value, maximum, error, onChange }: QuantitySte
         </button>
       </div>
       {error && (
-        <p id={errorId} className="text-sm text-danger-500">
+        <p id={errorId} className="text-sm text-danger-700 dark:text-red-400">
           {error}
         </p>
       )}

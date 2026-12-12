@@ -25,7 +25,7 @@ export function SeatsMeter({ seats }: { seats: number }) {
   return (
     <div className="flex flex-col gap-1.5">
       <p
-        className={`text-xs font-semibold ${isSoldOut ? 'text-danger-500' : seats <= LOW_SEATS ? 'text-warning-500' : 'text-ink-500 dark:text-ink-400'}`}
+        className={`text-xs font-semibold ${isSoldOut ? 'text-danger-700 dark:text-red-400' : seats <= LOW_SEATS ? 'text-warning-700 dark:text-amber-300' : 'text-ink-500 dark:text-ink-400'}`}
       >
         {seatsText(seats)}
       </p>

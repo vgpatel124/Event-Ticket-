@@ -1,7 +1,7 @@
 import type { ButtonHTMLAttributes } from 'react'
 import { Spinner } from './Spinner'
 
-type Variant = 'primary' | 'secondary' | 'ghost' | 'danger'
+type Variant = 'primary' | 'accent' | 'secondary' | 'ghost' | 'danger'
 
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   variant?: Variant
@@ -11,6 +11,7 @@ type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
 const VARIANT_CLASSES: Record<Variant, string> = {
   primary:
     'bg-brand-700 text-white shadow-sm hover:bg-brand-800 dark:bg-brand-500 dark:hover:bg-brand-400',
+  accent: 'bg-accent-400 text-ink-950 shadow-sm hover:bg-accent-300',
   secondary:
     'border border-ink-200 bg-white text-ink-800 hover:border-brand-300 hover:text-brand-800 dark:border-ink-700 dark:bg-ink-900 dark:text-ink-100',
   ghost: 'text-ink-700 hover:bg-ink-100 dark:text-ink-200 dark:hover:bg-ink-800',

@@ -260,6 +260,21 @@ Copy the template below to the bottom of the log for each new prompt.
   and `EventForm.tsx` as the same file. 11 tests red first, then green;
   92 frontend tests passing.
 
+#### Follow-up - slice F6 and "finish it"
+- **Prompts:**
+  > Continue with F6
+
+  > do not ask for continue every time finish it
+- **Outcome:** Dark mode (saved choice, follows the system by default, no
+  flash on load), a mobile menu, a slide-over filter panel on phones, an
+  accent button variant, colours adjusted to WCAG AA contrast (coral button
+  text, category stamps, status and warning text), and SPA rewrites in
+  `frontend/vercel.json` and `public/_redirects`. Checked in the browser at
+  375, 768 and 1280 px and in dark mode; the check found the Search button
+  rendering purple and the filter panel ignoring Escape, both fixed. A
+  token-expiry test was flaky (1 second token, expiry rounded down to the
+  second), so it now uses 2 seconds. 100 frontend tests passing.
+
 ### 2026-12-12 - Prompt log for this project
 - **Tool/Model:** Claude Code + Claude Opus 5.5
 - **Prompt:**

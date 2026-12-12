@@ -153,15 +153,15 @@ Format: `- [x] requirement | proof: tests/integration/test_bookings.py::test_rej
 
 ## 10. Design (graded: creativity, visual appeal, responsiveness, UX)
 
-- [ ] Clear, original visual direction (not a default template)
-- [ ] Visually appealing: consistent colours, typography, spacing, icons
-- [ ] Responsive on phone, tablet, desktop (checked at 375px, 768px, 1280px)
-- [ ] Great UX: loading skeletons, empty states, error states with retry
-- [ ] Toasts for success and errors with clear messages
+- [x] Clear, original visual direction (not a default template) | proof: ticket-shaped cards with notches and tear line, category stamps, coral and violet palette: frontend/src/index.css, frontend/src/features/events/EventCard.tsx
+- [x] Visually appealing: consistent colours, typography, spacing, icons | proof: frontend/src/index.css @theme tokens (brand, accent, ink, status and category colours, Bricolage Grotesque + Inter, radius and shadows)
+- [x] Responsive on phone, tablet, desktop (checked at 375px, 768px, 1280px) | proof: checked in the browser at 375, 768 and 1280: mobile menu and filter slide-over, 1/2/3 column grid, admin table as cards on phones; NavBar.test.tsx, EventsPage.test.tsx 'mobile filter panel'
+- [x] Great UX: loading skeletons, empty states, error states with retry | proof: EventsPage.test.tsx, MyBookingsPage.test.tsx and admin.test.tsx loading, empty and 'shows ... retry' tests
+- [x] Toasts for success and errors with clear messages | proof: frontend/src/components/ui/ToastProvider.tsx (aria-live), BookingDialog.test.tsx, MyBookingsPage.test.tsx, admin.test.tsx toast assertions
 - [x] Confirm dialogs for destructive actions (cancel booking, delete event) | proof: frontend/src/features/bookings/CancelDialog.tsx, frontend/src/features/admin/DeleteEventDialog.tsx, MyBookingsPage.test.tsx and admin.test.tsx
 - [x] Inline form validation and server errors shown next to the field | proof: admin.test.tsx 'shows a duplicate code from the server under the code field', pages.test.tsx 'shows a taken email next to the email field', BookingDialog.test.tsx 'validates a typed quantity inline'
-- [ ] Accessible: keyboard navigation, focus states, labels, contrast
-- [ ] Dark mode (extra)
+- [x] Accessible: keyboard navigation, focus states, labels, contrast | proof: frontend/src/components/ui/Dialog.tsx (focus trap, Escape), BookingTabs arrow keys, skip link, focus-visible rings, labelled fields; colours adjusted to WCAG AA in F6
+- [x] Dark mode (extra) | proof: frontend/src/components/theme/ThemeToggle.tsx, ThemeToggle.test.tsx, no-flash script in frontend/index.html
 
 ## 11. Process: TDD
 
@@ -169,7 +169,7 @@ Format: `- [x] requirement | proof: tests/integration/test_bookings.py::test_rej
 - [ ] Clear Red-Green-Refactor pattern visible in commit history, especially backend
 - [ ] High test coverage (backend 90%+)
 - [ ] Meaningful test cases (business rules, edge cases, not just happy paths)
-- [ ] Frontend tests for key flows
+- [x] Frontend tests for key flows | proof: 100 Vitest + RTL + MSW tests across frontend/src/app, features/auth, events, bookings, admin
 
 ## 12. Process: clean code
 

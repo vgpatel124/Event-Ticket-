@@ -37,16 +37,23 @@
   --color-ink-950: #0d0c1c;
 
   --color-success-500: #16a34a;
+  --color-success-700: #15803d;
   --color-success-100: #dcfce7;
   --color-warning-500: #d97706;
+  --color-warning-700: #b45309;
   --color-warning-100: #fef3c7;
   --color-danger-500: #dc2626;
+  --color-danger-700: #b91c1c;
   --color-danger-100: #fee2e2;
 
-  --color-concert: #e11d74;
-  --color-conference: #2563eb;
-  --color-sports: #059669;
-  --color-theatre: #d97706;
+  --color-concert: #be185d;
+  --color-conference: #1d4ed8;
+  --color-sports: #047857;
+  --color-theatre: #b45309;
+  --color-concert-light: #f9a8d4;
+  --color-conference-light: #93c5fd;
+  --color-sports-light: #6ee7b7;
+  --color-theatre-light: #fcd34d;
 
   --radius-ticket: 1.25rem;
   --shadow-ticket: 0 1px 2px rgb(23 21 42 / 0.06), 0 8px 24px -12px rgb(76 29 149 / 0.35);
@@ -137,6 +144,15 @@
 
   .dark .ticket-stub {
     border-top-color: var(--color-ink-700);
+  }
+}
+
+@keyframes slide-in {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
   }
 }
 

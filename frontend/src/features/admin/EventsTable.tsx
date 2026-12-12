@@ -9,7 +9,7 @@ type EventsTableProps = {
   onDelete: (event: EventItem) => void
 }
 
-const CELL = 'flex items-center justify-between gap-4 px-4 py-2 before:text-xs before:font-semibold before:text-ink-400 before:content-[attr(data-label)] md:table-cell md:py-3 md:before:content-none'
+const CELL = 'flex items-center justify-between gap-4 px-4 py-2 before:text-xs before:font-semibold before:text-ink-500 before:content-[attr(data-label)] md:table-cell md:py-3 md:before:content-none'
 const ACTION = 'rounded-full px-3 py-1.5 text-sm font-semibold transition'
 
 export function EventsTable({ events, onAddSeats, onDelete }: EventsTableProps) {
@@ -47,7 +47,7 @@ export function EventsTable({ events, onAddSeats, onDelete }: EventsTableProps) 
               <button type="button" aria-label={`Add seats to ${event.name}`} onClick={() => onAddSeats(event)} className={`${ACTION} text-ink-700 hover:bg-ink-100 dark:text-ink-200 dark:hover:bg-ink-800`}>
                 Add seats
               </button>
-              <button type="button" aria-label={`Delete ${event.name}`} onClick={() => onDelete(event)} className={`${ACTION} text-danger-500 hover:bg-danger-100`}>
+              <button type="button" aria-label={`Delete ${event.name}`} onClick={() => onDelete(event)} className={`${ACTION} text-danger-700 hover:bg-danger-100 dark:text-red-400 dark:hover:bg-red-950`}>
                 Delete
               </button>
             </td>

@@ -30,6 +30,9 @@ jobs:
       - name: Install Python and dependencies
         run: uv sync --locked
 
+      - name: Check requirements.txt matches uv.lock
+        run: uv export --no-dev --no-hashes --no-emit-project --no-header --no-annotate --format requirements-txt | diff - requirements.txt
+
       - name: Lint
         run: uv run ruff check .
 

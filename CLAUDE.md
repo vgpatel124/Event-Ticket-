@@ -8,7 +8,7 @@ Event Ticket Booking System, built as the Incubyte TDD kata. Monorepo:
 
 - `backend/`: Python 3.12, FastAPI, SQLAlchemy 2.0 (typed ORM), Alembic migrations, SQLite (file based) locally and PostgreSQL (Neon) in production, Pydantic v2, pydantic-settings, PyJWT, bcrypt. Tests: pytest, pytest-cov, FastAPI TestClient (httpx). Tooling: uv, ruff (lint + format), mypy.
 - `frontend/`: React + TypeScript (Vite), Tailwind CSS, React Router, TanStack Query. Tests: Vitest, React Testing Library, MSW.
-- `.github/workflows/ci.yml`: lint, type check, test with coverage, build, on every push and PR.
+- `.github/workflows/ci.yml`: lint, type check, test with coverage, build, on every push to `main` and every PR. On `main` it then migrates the Neon database, and Vercel promotes the new version only when the `Ready for production` job passes. Never deploy from the CLI, and keep migrations backward compatible (see `docs/DEPLOYMENT.md`).
 - `prompts/`: raw AI chat history for the assessment. Never touch it.
 
 The phased plan lives in `PLAN.md`. Every requirement from the assessment PDF is listed in `REQUIREMENTS.md`. Work on one phase at a time and do not start the next phase unless asked. At the end of each phase, tick the items in `REQUIREMENTS.md` that the phase completed and point to the test or file that proves each one. Never tick an item on intent or partial work: if no test or file proves it yet, it stays unticked.

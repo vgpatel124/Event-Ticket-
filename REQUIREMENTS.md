@@ -214,7 +214,7 @@ Format: `- [x] requirement | proof: tests/integration/test_bookings.py::test_rej
 ## 16. Extras they flagged as standing out
 
 - [x] Live deployment | proof: both Vercel projects live, Neon Postgres migrated and seeded; steps in docs/DEPLOYMENT.md
-- [ ] CI/CD pipeline (GitHub Actions: lint, type check, tests, coverage, build, deploy) | partial: CI is green (lint, types, tests with coverage on SQLite and PostgreSQL, build, Docker image); deploys to Vercel are run from the CLI, not yet triggered by pushes
+- [x] CI/CD pipeline (GitHub Actions: lint, type check, tests, coverage, build, deploy) | proof: .github/workflows/ci.yml; Vercel promotes only after CI and migrations pass, verified with a promoted commit (671b018) and a held-back failing commit (8c5e298), see docs/DEPLOYMENT.md What was verified
 - [x] Clear folder structure | proof: README.md folder tree
 - [x] Well-organised, clean code | proof: CI lint and type checks, layered backend, feature folders on the frontend
 - [x] SOLID principles | proof: README.md Key design decisions: Layers, backend/app/api/deps.py

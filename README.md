@@ -10,7 +10,7 @@ when two people book the last seat at the same moment.
 
 > **Status:** complete and deployed. Auth, events (create, list, search, update,
 > archive, add seats) and bookings (book, list mine, cancel) were built
-> test-first (Red, then Green) and are covered by 237 passing backend tests at
+> test-first (Red, then Green) and are covered by 241 passing backend tests at
 > 99% coverage. The React frontend covers login and register, the events
 > dashboard with search and filters, booking, My Bookings and an admin panel,
 > with 108 passing tests at 97% coverage.
@@ -48,20 +48,22 @@ backend run on Vercel, with the data in PostgreSQL on Neon. How it was deployed:
 
 **Delivery**
 - GitHub Actions CI: lint, types, tests with coverage on SQLite and on PostgreSQL 16, build, Docker image check
+- Continuous deployment: a push to `main` goes live on Vercel only after CI and the database migration pass ([how it works](#cicd))
 - Vercel for both apps, Neon PostgreSQL from the Vercel Marketplace
 
 ## Folder structure
 
 ```
 event-ticket-booking-system/
-├── .github/workflows/ci.yml   # CI: backend, backend on PostgreSQL, frontend, Docker
+├── .github/workflows/ci.yml   # CI, then production migrations and the deployment gate
 ├── CLAUDE.md                  # Rules the AI had to follow on every task
 ├── PLAN.md                    # Phase-by-phase plan
 ├── REQUIREMENTS.md            # Every assessment requirement, ticked with proof
 ├── PROMPTS.md                 # Chronological log of AI prompts used
 ├── README.md
 ├── docs/
-│   ├── DEPLOYMENT.md          # Vercel + Neon deployment, step by step
+│   ├── DEPLOYMENT.md          # CI/CD flow, secrets, migration rules, setup
+│   ├── decisions/             # 0001-database.md: SQLite locally, PostgreSQL live
 │   ├── test-report.md         # Full test report and what each test file proves
 │   └── screenshots/           # UI screenshots referenced below
 ├── prompts/                   # Raw AI chat history, exactly as exported
@@ -162,8 +164,21 @@ Every error has the same body, for example
 - **Soft delete:** archived events keep their booking history but disappear from lists, search and get-by-id.
 - **The database enforces the rules too:** CHECK constraints on seats, prices and ticket counts, foreign keys, unique `events.code` and `users.email`. Integration tests insert bad rows directly and prove they are rejected.
 - **Injected clock:** services never call `datetime.now()`, so "has this event started?" is deterministic in tests. All times are UTC.
-- **SQLite locally, PostgreSQL in production:** Vercel functions cannot keep a file, so the live app uses Neon. All SQL goes through SQLAlchemy, and `TEST_DATABASE_URL` runs the whole suite on Postgres (CI does this on every push).
+- **SQLite locally, PostgreSQL in production:** Vercel functions cannot keep a file, so the live app uses Neon. All SQL goes through SQLAlchemy, and `TEST_DATABASE_URL` runs the whole suite on Postgres (CI does this on every push to `main` and every pull request). Full reasoning: [docs/decisions/0001-database.md](docs/decisions/0001-database.md).
 - **Session:** the JWT is kept in `localStorage` for this assignment; in production an HttpOnly, Secure, SameSite cookie would be the better choice. The UI hides admin features, but the backend enforces every role check.
+
+## CI/CD
+
+```
+push to main -> CI (tests on SQLite and PostgreSQL, frontend, Docker)
+             -> migrations on Neon -> "Ready for production" -> Vercel promotes
+```
+
+Vercel builds both apps on every push to `main`, but holds the new version back
+until all five required GitHub checks pass. If a test or the migration fails, the
+old version stays live. Other branches only get preview deployments. Secrets,
+migration rules, preview limits and the tests that proved this are in
+[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
 ## Local setup
 
@@ -183,7 +198,7 @@ openssl rand -hex 32
 uv run alembic upgrade head
 uv run python -m scripts.seed_demo   # seeds test accounts + sample events (idempotent)
 
-uv run pytest                        # runs the 237 backend tests
+uv run pytest                        # runs the 241 backend tests
 uv run uvicorn app.main:create_app --factory --reload   # API on http://localhost:8000
 ```
 
@@ -196,6 +211,7 @@ Environment variables (see `.env.example`):
 | Variable | Example | Purpose |
 | -------- | ------- | ------- |
 | `DATABASE_URL` | `sqlite:///./event_booking.db` | SQLite file locally, or a PostgreSQL URL (`postgres://...` from Neon works as is) |
+| `DATABASE_POOL` | `persistent` | PostgreSQL only: `serverless` in production, where Neon does the pooling |
 | `JWT_SECRET` | (generated hex) | Signs and verifies JWTs, at least 32 characters |
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | `60` | Token lifetime; the frontend logs out automatically when it ends |
 | `CORS_ORIGINS` | `["http://localhost:5173"]` | Frontend origins allowed to call the API |
@@ -313,13 +329,13 @@ app/bookings/router.py          20      0      0      0   100%
 app/bookings/schemas.py         25      0      0      0   100%
 app/bookings/service.py         67      0     22      0   100%
 app/core/clock.py               11      0      0      0   100%
-app/core/config.py              28      1      4      0    97%   65
+app/core/config.py              33      1      4      0    97%   76
 app/core/security.py            16      0      2      0   100%
 app/core/tokens.py              37      0      2      0   100%
 app/core/transaction.py          2      0      0      0   100%
 app/db/base.py                   3      0      0      0   100%
 app/db/models.py                53      0      0      0   100%
-app/db/session.py               22      1      2      1    92%   24
+app/db/session.py               27      0      4      0   100%
 app/db/types.py                 15      0      4      0   100%
 app/domain/enums.py             12      0      0      0   100%
 app/domain/errors.py            33      0      0      0   100%
@@ -333,13 +349,13 @@ app/users/repository.py         16      0      0      0   100%
 scripts/seed_admin.py           36      2      4      1    92%   51, 55
 scripts/seed_demo.py            68      5      4      1    92%   104-106, 114, 118
 ------------------------------------------------------------------------
-TOTAL                          981     11     98      3    99%
+TOTAL                          991     10    100      2    99%
 
-237 passed, 1 warning in 9.13s
+241 passed, 1 warning in 9.41s
 ```
 
 The same suite on PostgreSQL (`TEST_DATABASE_URL=postgresql://... uv run pytest`):
-235 passed, 2 skipped (the two skipped tests check SQLite-only settings).
+239 passed, 2 skipped (the two skipped tests check SQLite-only settings).
 
 Frontend test suite (`cd frontend && npm run test:coverage`):
 

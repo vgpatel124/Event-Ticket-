@@ -317,6 +317,38 @@
   fixed the frontend output folder, set CORS and checked the live API. Live
   at https://encore-olive-omega.vercel.app with the demo accounts.
 
+### 2026-12-12 - README in the style of my earlier project
+- **Tool/Model:** Claude Code + Claude Opus 5.5
+- **Prompt:**
+  > https://github.com/vgpatel124/car-dealership-inventory/blob/main/README.md
+  > write our readme file like this
+- **Outcome:** README restructured to match my car dealership project, with
+  the error table and design decisions kept because the assessment needs them.
+
+### 2026-12-12 - Continuous deployment
+- **Tool/Model:** Claude Code + Claude Opus 5.5
+- **Prompts** (the first is an excerpt, the full text is in the chat history):
+  > Review and implement the missing Continuous Deployment (CD) part of this
+  > project. [...] Use Vercel's Git integration for deployments. Gate
+  > production with Vercel Deployment Checks so a production deployment is only
+  > promoted after the required GitHub Actions checks pass. [...] Database
+  > migrations must never run in the Vercel build. [...] First inspect and
+  > propose the implementation. Do not modify files until I approve.
+
+  > i am allowing you do it
+
+  > You do steps 2 to 5
+
+  > Yes, add the gate
+- **Outcome:** A push to `main` now runs CI, migrates Neon, and only then goes
+  live on Vercel. I approved the plan, added the database secret, turned on
+  Neon preview branches and gave Vercel access to the repository. Claude wrote
+  the workflow and the `DATABASE_POOL` setting (red then green), and set up the
+  Vercel projects and checks. A failing commit was held back as planned. The
+  first good commit was held back too, because Vercel never registered the
+  migration job, so a final `Ready for production` job was added. After that
+  the next push was promoted. 241 backend tests passing.
+
 ### 2026-12-12 - Prompt log for this project
 - **Tool/Model:** Claude Code + Claude Opus 5.5
 - **Prompt:**

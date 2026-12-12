@@ -16,6 +16,11 @@ async function loadManageEventsPage() {
   return { Component: ManageEventsPage }
 }
 
+async function loadEventFormPage() {
+  const { EventFormPage } = await import('../features/admin/EventFormPage')
+  return { Component: EventFormPage }
+}
+
 export const routes: RouteObject[] = [
   {
     path: '/',
@@ -40,6 +45,8 @@ export const routes: RouteObject[] = [
             element: <RequireAdmin />,
             children: [
               { path: 'events', lazy: loadManageEventsPage, errorElement: routeError },
+              { path: 'events/new', lazy: loadEventFormPage, errorElement: routeError },
+              { path: 'events/:id/edit', lazy: loadEventFormPage, errorElement: routeError },
             ],
           },
         ],

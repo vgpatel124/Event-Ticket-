@@ -248,6 +248,18 @@ Copy the template below to the bottom of the log for each new prompt.
   disabled button carries the "Sold out" reason. 16 tests red first, then
   green; 78 frontend tests passing.
 
+#### Follow-up - slice F5
+- **Prompt:**
+  > Continue with F5
+- **Outcome:** Admin pages: a manage events table that turns into cards on
+  phones, a create and edit form (inline validation, focus on the first
+  error, duplicate code shown under the code field, local time sent as UTC,
+  price sent in cents), a delete confirmation naming the event with the
+  server's reason shown when it has bookings, and an add seats dialog.
+  `eventForm.ts` was renamed to `eventFormRules.ts` because macOS treats it
+  and `EventForm.tsx` as the same file. 11 tests red first, then green;
+  92 frontend tests passing.
+
 ### 2026-12-12 - Prompt log for this project
 - **Tool/Model:** Claude Code + Claude Opus 5.5
 - **Prompt:**

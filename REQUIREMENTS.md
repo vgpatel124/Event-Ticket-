@@ -131,10 +131,10 @@ Format: `- [x] requirement | proof: tests/integration/test_bookings.py::test_rej
 - [x] Book button disabled when the event has already started | proof: BookingDialog.test.tsx 'disables booking with a visible reason when sold out or started'
 - [x] "My Bookings" page listing the logged-in user's bookings | proof: frontend/src/features/bookings/MyBookingsPage.tsx, MyBookingsPage.test.tsx
 - [x] "Cancel" button on bookings that can still be cancelled (and only those) | proof: MyBookingsPage.test.tsx 'splits bookings into upcoming, past and cancelled tabs'
-- [ ] Admin UI: add event
-- [ ] Admin UI: update event
-- [ ] Admin UI: delete event
-- [ ] Admin UI: add seats
+- [x] Admin UI: add event | proof: frontend/src/features/admin/EventFormPage.tsx, admin.test.tsx 'creates an event with the price in cents and the time in UTC'
+- [x] Admin UI: update event | proof: frontend/src/features/admin/EventFormPage.tsx, admin.test.tsx 'prefills the edit form and saves changes'
+- [x] Admin UI: delete event | proof: frontend/src/features/admin/DeleteEventDialog.tsx, admin.test.tsx 'deletes an event after confirming'
+- [x] Admin UI: add seats | proof: frontend/src/features/admin/AddSeatsDialog.tsx, admin.test.tsx 'adds seats from a dialog and updates the table'
 - [x] Book and Cancel buttons disabled while the request is in flight (no duplicate submits), with tests | proof: BookingDialog.test.tsx and MyBookingsPage.test.tsx 'sends one ... request for a double click'
 
 ## 9. Frontend: routing and session (added requirement)
@@ -158,8 +158,8 @@ Format: `- [x] requirement | proof: tests/integration/test_bookings.py::test_rej
 - [ ] Responsive on phone, tablet, desktop (checked at 375px, 768px, 1280px)
 - [ ] Great UX: loading skeletons, empty states, error states with retry
 - [ ] Toasts for success and errors with clear messages
-- [ ] Confirm dialogs for destructive actions (cancel booking, delete event)
-- [ ] Inline form validation and server errors shown next to the field
+- [x] Confirm dialogs for destructive actions (cancel booking, delete event) | proof: frontend/src/features/bookings/CancelDialog.tsx, frontend/src/features/admin/DeleteEventDialog.tsx, MyBookingsPage.test.tsx and admin.test.tsx
+- [x] Inline form validation and server errors shown next to the field | proof: admin.test.tsx 'shows a duplicate code from the server under the code field', pages.test.tsx 'shows a taken email next to the email field', BookingDialog.test.tsx 'validates a typed quantity inline'
 - [ ] Accessible: keyboard navigation, focus states, labels, contrast
 - [ ] Dark mode (extra)
 

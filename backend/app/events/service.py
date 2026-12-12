@@ -75,4 +75,4 @@ class EventService:
         self.events.save(event)
 
     def search(self, criteria: EventSearchCriteria) -> list[Event]:
-        raise NotImplementedError
+        return self.events.search(criteria, self.clock.now())

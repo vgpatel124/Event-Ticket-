@@ -51,4 +51,15 @@ class SqlAlchemyEventRepository:
         return event
 
     def search(self, criteria: EventSearchCriteria, now: datetime) -> list[Event]:
-        raise NotImplementedError
+        query = (
+            select(Event)
+            .where(Event.starts_at > now, Event.deleted_at.is_(None))
+            .order_by(Event.starts_at, Event.id)
+        )
+        if criteria.name:
+            query = query.where(Event.name.icontains(criteria.name, autoescape=True))
+        if criteria.venue:
+            query = query.where(Event.venue.icontains(criteria.venue, autoescape=True))
+        if criteria.category is not None:
+            query = query.where(Event.category == criteria.category)
+        return list(self.session.scalars(query))

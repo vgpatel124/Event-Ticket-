@@ -1,9 +1,17 @@
 from datetime import datetime
 from typing import Annotated
 
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import (
+    AwareDatetime,
+    BaseModel,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    field_validator,
+)
 
 from app.domain.enums import Category
+from app.events.criteria import EventSearchCriteria
 from app.events.service import EventDetails
 
 MAXIMUM_CODE_LENGTH = 50
@@ -43,3 +51,19 @@ class EventResponse(BaseModel):
     starts_at: datetime = Field(description="Start time in UTC.")
     ticket_price_cents: int = Field(description="Ticket price in integer cents.")
     seats_available: int
+
+
+class EventSearchQuery(BaseModel):
+    name: str | None = Field(default=None, description="Part of the event name, any case.")
+    venue: str | None = Field(default=None, description="Part of the venue, any case.")
+    category: Category | None = Field(default=None, description="Exact category.")
+
+    @field_validator("*", mode="before")
+    @classmethod
+    def treat_blank_as_missing(cls, value: object) -> object:
+        if isinstance(value, str) and not value.strip():
+            return None
+        return value
+
+    def to_criteria(self) -> EventSearchCriteria:
+        return EventSearchCriteria(**self.model_dump())

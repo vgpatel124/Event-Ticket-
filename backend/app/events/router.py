@@ -1,12 +1,12 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Query, status
 
 from app.api.deps import get_event_service
 from app.api.error_handlers import ErrorResponse
 from app.auth.dependencies import get_current_user, require_admin
 from app.db.models import User
-from app.events.schemas import EventRequest, EventResponse
+from app.events.schemas import EventRequest, EventResponse, EventSearchQuery
 from app.events.service import EventService
 
 router = APIRouter(prefix="/events", tags=["events"])
@@ -45,6 +45,25 @@ def list_events(
     user: Annotated[User, Depends(get_current_user)],
 ) -> list[EventResponse]:
     return [EventResponse.model_validate(event) for event in service.list_upcoming()]
+
+
+@router.get(
+    "/search",
+    response_model=list[EventResponse],
+    summary="Search upcoming events",
+    description="All filters are optional and combine with AND. Blank values are ignored.",
+    responses={
+        status.HTTP_401_UNAUTHORIZED: {"model": ErrorResponse},
+        status.HTTP_422_UNPROCESSABLE_CONTENT: {"model": ErrorResponse},
+    },
+)
+def search_events(
+    query: Annotated[EventSearchQuery, Query()],
+    service: Annotated[EventService, Depends(get_event_service)],
+    user: Annotated[User, Depends(get_current_user)],
+) -> list[EventResponse]:
+    events = service.search(query.to_criteria())
+    return [EventResponse.model_validate(event) for event in events]
 
 
 @router.get(

@@ -22,10 +22,11 @@ class SqlAlchemyEventRepository:
         self.session = session
 
     def find_by_id(self, event_id: int) -> Event | None:
-        raise NotImplementedError
+        return self.session.get(Event, event_id)
 
     def find_upcoming(self, now: datetime) -> list[Event]:
-        raise NotImplementedError
+        query = select(Event).where(Event.starts_at > now).order_by(Event.starts_at, Event.id)
+        return list(self.session.scalars(query))
 
     def find_by_code(self, code: str) -> Event | None:
         return self.session.scalars(select(Event).where(Event.code == code)).one_or_none()

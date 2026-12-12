@@ -8,6 +8,7 @@ from app.domain.errors import (
     DomainError,
     DuplicateEventCodeError,
     EmailAlreadyRegisteredError,
+    EventNotFoundError,
     InvalidCredentialsError,
     InvalidTokenError,
 )
@@ -21,6 +22,7 @@ ERROR_RESPONSES: dict[type[DomainError], tuple[int, str]] = {
     InvalidTokenError: (status.HTTP_401_UNAUTHORIZED, "INVALID_TOKEN"),
     AdminRequiredError: (status.HTTP_403_FORBIDDEN, "ADMIN_REQUIRED"),
     DuplicateEventCodeError: (status.HTTP_409_CONFLICT, "DUPLICATE_EVENT_CODE"),
+    EventNotFoundError: (status.HTTP_404_NOT_FOUND, "EVENT_NOT_FOUND"),
 }
 
 ERROR_HEADERS: dict[type[DomainError], dict[str, str]] = {

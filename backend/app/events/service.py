@@ -4,7 +4,7 @@ from datetime import UTC, datetime
 from app.core.clock import Clock
 from app.db.models import Event
 from app.domain.enums import Category
-from app.domain.errors import DuplicateEventCodeError
+from app.domain.errors import DuplicateEventCodeError, EventNotFoundError
 from app.events.repository import EventRepository
 
 
@@ -43,7 +43,10 @@ class EventService:
         return self.events.add(event)
 
     def list_upcoming(self) -> list[Event]:
-        raise NotImplementedError
+        return self.events.find_upcoming(self.clock.now())
 
     def get_event(self, event_id: int) -> Event:
-        raise NotImplementedError
+        event = self.events.find_by_id(event_id)
+        if event is None:
+            raise EventNotFoundError
+        return event

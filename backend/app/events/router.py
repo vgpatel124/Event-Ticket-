@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, status
 
 from app.api.deps import get_event_service
 from app.api.error_handlers import ErrorResponse
-from app.auth.dependencies import require_admin
+from app.auth.dependencies import get_current_user, require_admin
 from app.db.models import User
 from app.events.schemas import EventRequest, EventResponse
 from app.events.service import EventService
@@ -31,3 +31,35 @@ def create_event(
 ) -> EventResponse:
     event = service.create_event(request.to_details())
     return EventResponse.model_validate(event)
+
+
+@router.get(
+    "",
+    response_model=list[EventResponse],
+    summary="List upcoming events",
+    description="Events that start after now, soonest first.",
+    responses={status.HTTP_401_UNAUTHORIZED: {"model": ErrorResponse}},
+)
+def list_events(
+    service: Annotated[EventService, Depends(get_event_service)],
+    user: Annotated[User, Depends(get_current_user)],
+) -> list[EventResponse]:
+    return [EventResponse.model_validate(event) for event in service.list_upcoming()]
+
+
+@router.get(
+    "/{event_id}",
+    response_model=EventResponse,
+    summary="Get one event",
+    description="Used by the admin edit form to load the current values.",
+    responses={
+        status.HTTP_401_UNAUTHORIZED: {"model": ErrorResponse},
+        status.HTTP_404_NOT_FOUND: {"model": ErrorResponse},
+    },
+)
+def get_event(
+    event_id: int,
+    service: Annotated[EventService, Depends(get_event_service)],
+    user: Annotated[User, Depends(get_current_user)],
+) -> EventResponse:
+    return EventResponse.model_validate(service.get_event(event_id))

@@ -16,6 +16,8 @@ class EventRepository(Protocol):
 
     def add(self, event: Event) -> Event: ...
 
+    def save(self, event: Event) -> Event: ...
+
 
 class SqlAlchemyEventRepository:
     def __init__(self, session: Session) -> None:
@@ -35,3 +37,6 @@ class SqlAlchemyEventRepository:
         self.session.add(event)
         self.session.commit()
         return event
+
+    def save(self, event: Event) -> Event:
+        raise NotImplementedError

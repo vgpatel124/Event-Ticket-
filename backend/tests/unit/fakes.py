@@ -37,3 +37,6 @@ class InMemoryEventRepository:
         event.id = len(self.events) + 1
         self.events.append(event)
         return event
+
+    def save(self, event: Event) -> Event:
+        return event

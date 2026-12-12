@@ -50,3 +50,6 @@ class EventService:
         if event is None:
             raise EventNotFoundError
         return event
+
+    def update_event(self, event_id: int, details: EventDetails) -> Event:
+        raise NotImplementedError
